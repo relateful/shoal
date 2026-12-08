@@ -11,6 +11,7 @@ Each goes in a `ui.Label`, as Discord requires.
 Discord: https://docs.discord.com/developers/components/reference#file-upload
 """
 
+import logging
 from collections.abc import Sequence
 from typing import override
 
@@ -38,6 +39,8 @@ from shoal.payloads.components import RadioGroup as RadioGroupPayload
 from shoal.payloads.interactions import ResolvedData
 from shoal.payloads.message import Attachment
 from shoal.ui.item import InteractiveItem, check_count, check_length
+
+_log = logging.getLogger("shoal.ui")
 
 
 def check_choices(
@@ -329,7 +332,7 @@ class ColorPicker(InteractiveItem):
     Discord: https://docs.discord.com/developers/components/reference
     """
 
-    __slots__ = ("_value", "default", "required")
+    __slots__ = ("_submitted", "_value", "default", "required")
 
     def __init__(
         self,
@@ -348,15 +351,25 @@ class ColorPicker(InteractiveItem):
         self.required: bool = required
         self.default: Colour | None = None if default is None else Colour(default)
         self._value: Colour | None = None
+        self._submitted: bool = False
 
     @property
     def value(self) -> Colour | None:
-        """The colour picked, or `None` if none was (or the modal was not submitted yet)."""
-        return self._value
+        """The colour picked, or `None` if none was (`default` until the modal is submitted)."""
+        return self._value if self._submitted else self.default
 
     @override
     def refresh(self, interaction: Interaction, values: Sequence[str], resolved: ResolvedData | None) -> None:
-        self._value = _colour(values[0]) if values else None
+        self._submitted = True
+        self._value = self._colour(values[0]) if values else None
+
+    def _colour(self, raw: str) -> Colour | None:
+        """The colour a submission carries; anything else is logged and read as no colour."""
+        try:
+            return Colour(int(raw))
+        except ValueError:
+            _log.warning("%r: submitted %r, which is not a colour; read as no colour", self, raw)
+            return None
 
     @override
     def to_component(self) -> ColorPickerPayload:
@@ -371,11 +384,3 @@ class ColorPicker(InteractiveItem):
     @override
     def __repr__(self) -> str:
         return f"<ColorPicker custom_id={self.custom_id!r}>"
-
-
-def _colour(raw: str) -> Colour | None:
-    """The colour a submission carries, or `None` for anything that is not one."""
-    try:
-        return Colour(int(raw))
-    except ValueError:
-        return None

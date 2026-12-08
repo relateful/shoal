@@ -107,7 +107,8 @@ def test_inputs_discord_would_refuse_are_refused(item: Item, problem: str) -> No
 def test_a_color_picker_starts_at_its_default() -> None:
     picker = ColorPicker(custom_id="tint", default=0x5865F2, id=4)
     assert picker.default == Colour(0x5865F2)
-    assert picker.value is None
+    assert picker.value == Colour(0x5865F2)
+    assert ColorPicker().value is None
     assert rendered(picker) == {
         "type": 28,
         "id": 4,

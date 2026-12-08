@@ -313,8 +313,9 @@ def test_a_modal_refuses_what_discord_would() -> None:
 
 class Palette(Modal, title="Palette"):
     accent = Label("Accent", ColorPicker(custom_id="accent"))
-    trim = Label("Trim", ColorPicker(custom_id="trim", required=False))
+    trim = Label("Trim", ColorPicker(custom_id="trim", required=False, default=0x123456))
     odd = Label("Odd", ColorPicker(custom_id="odd", required=False))
+    hexed = Label("Hexed", ColorPicker(custom_id="hexed", required=False, default=0x654321))
 
     def __init__(self) -> None:
         super().__init__(custom_id="palette")
@@ -327,9 +328,16 @@ def test_a_color_picker_shows_in_a_label() -> None:
         "label": "Accent",
         "component": {"type": 28, "custom_id": "accent", "required": True},
     }
+    assert components[1]["component"]["default"] == 0x123456
 
 
-async def test_a_submission_fills_color_pickers() -> None:
+def picked(label: Label) -> Colour | None:
+    """The colour a label's picker holds, read through a call so the checkers do not narrow it."""
+    assert isinstance(label.component, ColorPicker)
+    return label.component.value
+
+
+async def test_a_submission_fills_color_pickers(caplog: pytest.LogCaptureFixture) -> None:
     client, transport = await started()
     opener = await client.process_interaction(payload(command("palette")))
     form = Palette()
@@ -340,14 +348,17 @@ async def test_a_submission_fills_color_pickers() -> None:
         {"type": 18, "id": 3, "component": {"type": 28, "id": 4, "custom_id": "trim", "value": None}},
         # A value Discord should never send is read as no colour rather than failing the submission.
         {"type": 18, "id": 5, "component": {"type": 28, "id": 6, "custom_id": "odd", "value": 0x1000000}},
+        # A value of the wrong type does not decode: the label is skipped and the rest still fills.
+        {"type": 18, "id": 7, "component": {"type": 28, "id": 8, "custom_id": "hexed", "value": "#5865F2"}},
     ]
     submission = common() | {"type": 5, "data": {"custom_id": "palette", "components": components}}
-    await client.process_interaction(payload(submission))
+    assert picked(form.trim) == Colour(0x123456)
+    with caplog.at_level(logging.WARNING, logger="shoal.ui"):
+        await client.process_interaction(payload(submission))
     assert await form.wait() is False
-    assert isinstance(form.accent.component, ColorPicker)
-    assert form.accent.component.value == Colour(0x5865F2)
-    assert isinstance(form.accent.component.value, Colour)
-    assert isinstance(form.trim.component, ColorPicker)
-    assert form.trim.component.value is None
-    assert isinstance(form.odd.component, ColorPicker)
-    assert form.odd.component.value is None
+    assert "is not a colour" in caplog.text
+    assert picked(form.accent) == Colour(0x5865F2)
+    assert isinstance(picked(form.accent), Colour)
+    assert picked(form.trim) is None
+    assert picked(form.odd) is None
+    assert picked(form.hexed) == Colour(0x654321)
