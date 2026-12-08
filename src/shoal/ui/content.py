@@ -25,6 +25,7 @@ from shoal.payloads.components import (
     FileComponent,
     MediaGalleryItem,
     SeparatorSpacing,
+    ThumbnailSize,
     UnfurledMediaItem,
 )
 from shoal.payloads.components import MediaGallery as MediaGalleryPayload
@@ -93,18 +94,29 @@ class Thumbnail(Item):
     Discord: https://docs.discord.com/developers/components/reference#thumbnail
     """
 
-    __slots__ = ("description", "media", "spoiler")
+    __slots__ = ("description", "media", "size", "spoiler")
 
     is_v2: ClassVar[bool] = True
 
     def __init__(
-        self, media: Media, *, description: str | None = None, spoiler: bool = False, id: int | None = None
+        self,
+        media: Media,
+        *,
+        description: str | None = None,
+        spoiler: bool = False,
+        size: ThumbnailSize | None = None,
+        id: int | None = None,
     ) -> None:
-        """A thumbnail of `media`, with alt text `description` (up to 1024 characters)."""
+        """A thumbnail of `media`, with alt text `description` (up to 1024 characters).
+
+        `size` sets how big it shows (Discord's default: `LARGE_RESPONSIVE`). Thumbnail sizes are
+        not yet in Discord's docs and may change.
+        """
         super().__init__(id=id)
         self.media: str = media_url(media)
         self.description: str | None = description
         self.spoiler: bool = spoiler
+        self.size: ThumbnailSize | None = size
 
     @override
     def validate(self) -> None:
@@ -119,6 +131,7 @@ class Thumbnail(Item):
             media=UnfurledMediaItem(url=self.media),
             description=unset_if_none(self.description),
             spoiler=self.spoiler or UNSET,
+            size=unset_if_none(self.size),
         )
 
     @override

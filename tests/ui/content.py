@@ -2,7 +2,7 @@ import msgspec
 import pytest
 
 from shoal.core.codec import encode_json
-from shoal.payloads import MediaGalleryItem, SeparatorSpacing, UnfurledMediaItem
+from shoal.payloads import MediaGalleryItem, SeparatorSpacing, ThumbnailSize, UnfurledMediaItem
 from shoal.rest.files import File as Upload
 from shoal.ui.content import File, MediaGallery, Separator, TextDisplay, Thumbnail
 from shoal.ui.item import Item
@@ -30,6 +30,21 @@ def test_media_is_a_url_or_a_file_sent_with_the_message() -> None:
     hidden = Upload(filename="cat.png", data=b"x", spoiler=True)
     assert Thumbnail(hidden).media == "attachment://SPOILER_cat.png"
     assert Upload(filename="cat.png", data=b"x").uri == "attachment://cat.png"
+
+
+def test_a_thumbnail_sends_its_size_only_when_chosen() -> None:
+    assert rendered(Thumbnail("https://e.com/a.png")) == {"type": 11, "media": {"url": "https://e.com/a.png"}}
+    assert rendered(Thumbnail("https://e.com/a.png", size=ThumbnailSize.SMALL)) == {
+        "type": 11,
+        "media": {"url": "https://e.com/a.png"},
+        "size": 4,
+    }
+    # The default size is 0; choosing it explicitly still sends it.
+    assert rendered(Thumbnail("https://e.com/a.png", size=ThumbnailSize.LARGE_RESPONSIVE)) == {
+        "type": 11,
+        "media": {"url": "https://e.com/a.png"},
+        "size": 0,
+    }
 
 
 def test_a_gallery_takes_urls_files_and_items() -> None:
