@@ -25,6 +25,7 @@ from shoal.payloads import (
     ButtonStyle,
     ChannelSelect,
     ChannelType,
+    Collapsible,
     Container,
     ContentScanMetadataFlags,
     CreateMessageParams,
@@ -214,3 +215,34 @@ def test_media_items_carry_content_scan_flags() -> None:
         is_gore_content=True, is_self_harm_content=True
     )
     assert not item.content_scan_metadata.flags.is_explicit_content
+
+
+def test_a_collapsible_decodes_and_encodes_back_unchanged() -> None:
+    raw: JSONObject = {
+        "type": 17,
+        "components": [
+            {
+                "type": 24,
+                "id": 2,
+                "items": [
+                    {
+                        "label": "How do I start?",
+                        "description": "Setup",
+                        "components": [
+                            {"type": 10, "content": "Run /setup."},
+                            {"type": 1, "components": [{"type": 2, "style": 1, "custom_id": "go"}]},
+                        ],
+                        "expanded": True,
+                    },
+                    {"label": "Is it free?", "components": [{"type": 10, "content": "Yes."}]},
+                ],
+            }
+        ],
+    }
+    [container] = parse_components([raw])
+    assert isinstance(container, Container)
+    [collapsible] = container.components
+    assert isinstance(collapsible, Collapsible)
+    assert collapsible.items[0].expanded is True
+    assert isinstance(collapsible.items[1].expanded, msgspec.UnsetType)
+    assert msgspec.json.decode(encode_json(container)) == raw

@@ -23,6 +23,9 @@ from shoal.payloads.interactions import ResolvedData
 ITEM_FACTORY: Final = "__shoal_item__"
 """The attribute `@ui.button` and `@ui.select` leave on a method: a function making its item."""
 
+TEMPLATE: Final = "__shoal_template__"
+"""A class attribute set on things that are not items but are copied per instance like them."""
+
 type ItemFactory = Callable[[], "InteractiveItem"]
 type Decorated = Callable[..., Awaitable[None]]
 """A method decorated with `@ui.button` or `@ui.select`, called as `(owner, interaction, item)`."""
@@ -114,7 +117,7 @@ class Item:
 
     @property
     def parent(self) -> "Item | None":
-        """The item holding this one (an action row, a section, a container or a label), if any."""
+        """The item holding this one (a row, a section, a container, a collapsible or a label), if any."""
         return self._parent
 
     @property
@@ -299,25 +302,41 @@ def decorated_methods(cls: type) -> list[Decorated]:
     return list(found.values())
 
 
-def item_templates(cls: type) -> list[tuple[str, Item]]:
-    """The items declared as class attributes of `cls`, base classes first, by attribute name."""
-    found: dict[str, Item] = {}
+def item_templates(cls: type) -> list[tuple[str, object]]:
+    """The items declared as class attributes of `cls`, base classes first, by attribute name.
+
+    Collapsible entries (marked with `TEMPLATE`) are included, so each instance names its own copy.
+    """
+    found: dict[str, object] = {}
     for base in reversed(cls.__mro__):
-        found.update((name, member) for name, member in vars(base).items() if isinstance(member, Item))
+        members: dict[str, object] = dict(vars(base))
+        found.update(
+            (name, member)
+            for name, member in members.items()
+            if isinstance(member, Item) or getattr(type(member), TEMPLATE, False)
+        )
     return list(found.items())
 
 
-def instantiate(owner: object, templates: Sequence[tuple[str, Item]]) -> list[Item]:
+def instantiate(owner: object, templates: Sequence[tuple[str, object]]) -> list[Item]:
     """Copy class-declared items for one instance, set them as its attributes, return the top-level ones.
 
     One copy is shared by every attribute naming the same item, so an action row declared on its own
-    and inside a container is the same object in the instance too.
+    and inside a container is the same object in the instance too. An item held by a copied entry
+    (`TEMPLATE`, with `children`) is not top-level, even before the entry joins a collapsible.
     """
     memo: dict[int, object] = {}
-    top: list[Item] = []
+    copies: list[object] = []
     for name, template in templates:
         own = copy.deepcopy(template, memo)
         setattr(owner, name, own)
-        if template.parent is None:
-            top.append(own)
-    return top
+        copies.append(own)
+    held = {id(child) for own in copies if not isinstance(own, Item) for child in _held_by(own)}
+    return [own for own in copies if isinstance(own, Item) and own.parent is None and id(own) not in held]
+
+
+def _held_by(template: object) -> list[object]:
+    """The items a non-item template holds (its `children`), or none."""
+    children: object = getattr(template, "children", None)
+    # isinstance only narrows to list[Unknown]; any element is fine here, as only identities are compared.
+    return list(cast("list[object]", children)) if isinstance(children, list) else []

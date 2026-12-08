@@ -12,7 +12,7 @@ from shoal.payloads import ActionRow, ButtonStyle, MessageFlags, SelectOption
 from shoal.ui.action_row import ActionRow as ActionRowItem
 from shoal.ui.button import Button, button
 from shoal.ui.content import Separator, TextDisplay, Thumbnail
-from shoal.ui.layout import Container, Section
+from shoal.ui.layout import Collapsible, CollapsibleItem, Container, Section
 from shoal.ui.select import Select, select
 from shoal.ui.text_input import TextInput
 from shoal.ui.view import LayoutView, View
@@ -368,3 +368,47 @@ def test_an_item_id_can_be_set_later() -> None:
     text = TextDisplay("x")
     text.id = 7
     assert text.id == 7
+
+
+class Faq(LayoutView):
+    row = ActionRowItem(Button(custom_id="faq:go"))
+    entry = CollapsibleItem("How do I start?", "Run /setup.", row)
+    faq = Collapsible(entry)
+
+
+def test_a_layout_view_sends_a_collapsible_at_the_top() -> None:
+    view = Faq(timeout=None)
+    components = msgspec.json.decode(encode_json(view.to_components()))
+    assert [component["type"] for component in components] == [24]
+    assert view.has_components_v2()
+    assert view.custom_ids() == ["faq:go"]
+
+
+def test_collapsible_entries_declared_on_the_class_are_copied_for_each_view() -> None:
+    first, second = Faq(), Faq()
+    assert first.entry is not Faq.entry
+    assert first.entry is first.faq.items[0]
+    assert first.row is first.entry.children[1]
+    assert first.row.parent is first.faq
+    first.entry.expanded = True
+    first.entry.add_item("More")
+    assert second.entry.expanded is False
+    assert len(second.entry.children) == 2
+    assert len(Faq.entry.children) == 2
+
+
+def test_an_entry_declared_on_the_class_can_be_wrapped_later() -> None:
+    class Later(LayoutView):
+        row = ActionRowItem(Button(custom_id="later:go"))
+        entry = CollapsibleItem("x", row)
+
+        def __init__(self) -> None:
+            super().__init__(timeout=None)
+            self.add_item(Collapsible(self.entry))
+
+    # The row is held by the entry, so it is not also put at the top of the view.
+    first, second = Later(), Later()
+    assert [type(child) for child in first.children] == [Collapsible]
+    assert first.custom_ids() == ["later:go"]
+    assert first.entry is not second.entry
+    first.to_components()

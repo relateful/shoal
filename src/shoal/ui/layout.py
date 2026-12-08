@@ -1,4 +1,4 @@
-"""Sections and containers: the layout components of a Components V2 message.
+"""Sections, containers and collapsibles: the layout components of a Components V2 message.
 
     class Profile(ui.Container):
         about = ui.Section("## Ada", "Joined in 2015", accessory=ui.Thumbnail(avatar_url))
@@ -11,6 +11,18 @@
     class Card(ui.LayoutView):
         profile = Profile(accent_colour=0x5865F2)
 
+A `Collapsible` holds entries that each show or hide their components when clicked:
+
+    class Help(ui.LayoutView):
+        faq = ui.Collapsible(
+            ui.CollapsibleItem("How do I start?", "Run `/setup`.", expanded=True),
+            ui.CollapsibleItem("Is it free?", "Yes."),
+        )
+
+Collapsibles are not yet in Discord's docs: Discord is testing them in its clients, and these
+classes follow the shape announced there. They may change before Discord documents them, and only
+documented limits are checked, so none of their own are yet.
+
 Discord: https://docs.discord.com/developers/components/reference#container
 """
 
@@ -20,6 +32,8 @@ from msgspec import UNSET
 
 from shoal.models.base import unset_if_none
 from shoal.payloads.components import CONTAINER_ACCENT_COLOR_MAX, SECTION_MAX_COMPONENTS
+from shoal.payloads.components import Collapsible as CollapsiblePayload
+from shoal.payloads.components import CollapsibleItem as CollapsibleItemPayload
 from shoal.payloads.components import Container as ContainerPayload
 from shoal.payloads.components import Section as SectionPayload
 from shoal.ui.action_row import ActionRow
@@ -113,7 +127,182 @@ class Section(Item):
         return f"<Section texts={len(self._texts)} accessory={self._accessory!r}>"
 
 
-type ContainerItem = ActionRow | TextDisplay | Section | MediaGallery | Separator | File
+type CollapsibleChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | File
+"""What a collapsible's entry holds."""
+
+
+class CollapsibleItem:
+    """One entry of a collapsible: a label to click, and the items it shows or hides.
+
+    It is not a component: Discord numbers and dispatches only the collapsible and what the entry
+    holds. Not yet in Discord's docs; see `Collapsible`.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    __slots__ = ("_children", "_collapsible", "description", "expanded", "label")
+
+    __shoal_template__: ClassVar[bool] = True
+    """Copied per instance when declared on a view, container or modal class (see `item.TEMPLATE`)."""
+
+    def __init__(
+        self,
+        label: str,
+        *children: CollapsibleChild | str,
+        description: str | None = None,
+        expanded: bool = False,
+    ) -> None:
+        """An entry titled `label` holding `children` (strings become text displays).
+
+        `description` shows under the label; `expanded` opens the entry to begin with.
+
+        Raises:
+            TypeError: A child cannot go in a collapsible.
+        """
+        self.label: str = label
+        self.description: str | None = description
+        self.expanded: bool = expanded
+        self._children: list[CollapsibleChild] = []
+        self._collapsible: Collapsible | None = None
+        for child in children:
+            self.add_item(child)
+
+    @property
+    def children(self) -> list[CollapsibleChild]:
+        """The items it shows, in order."""
+        return list(self._children)
+
+    @property
+    def collapsible(self) -> "Collapsible | None":
+        """The collapsible holding the entry, if any."""
+        return self._collapsible
+
+    def add_item(self, item: CollapsibleChild | str) -> Self:
+        """Add an item (or a string for a text display).
+
+        Raises:
+            TypeError: `item` cannot go in a collapsible.
+        """
+        child = TextDisplay(item) if isinstance(item, str) else _collapsible_child(item)
+        self._children.append(child)
+        if self._collapsible is not None:
+            self._collapsible.adopt(child)
+        return self
+
+    def remove_item(self, item: CollapsibleChild) -> Self:
+        """Remove an item (nothing happens if it is not in the entry)."""
+        if item in self._children:
+            self._children.remove(item)
+            if self._collapsible is not None:
+                self._collapsible.release(item)
+        return self
+
+    def clear_items(self) -> Self:
+        """Remove every item."""
+        for item in list(self._children):
+            self.remove_item(item)
+        return self
+
+    def join(self, collapsible: "Collapsible | None") -> None:
+        """Move the entry's items into `collapsible` (or out of every one); `Collapsible` calls it."""
+        if self._collapsible is not None:
+            for child in self._children:
+                self._collapsible.release(child)
+        self._collapsible = collapsible
+        if collapsible is not None:
+            for child in self._children:
+                collapsible.adopt(child)
+
+    def to_payload(self) -> CollapsibleItemPayload:
+        """The entry as Discord takes it."""
+        return CollapsibleItemPayload(
+            label=self.label,
+            description=unset_if_none(self.description),
+            components=[child.to_component() for child in self._children],
+            expanded=self.expanded or UNSET,
+        )
+
+    @override
+    def __repr__(self) -> str:
+        return f"<CollapsibleItem label={self.label!r} items={len(self._children)}>"
+
+
+class Collapsible(Item):
+    """Entries that each show or hide their items when clicked.
+
+    Not yet in Discord's docs: Discord is testing collapsibles in its clients, and this follows the
+    shape announced there. It needs a Components V2 message and may change before Discord
+    documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    __slots__ = ("_items",)
+
+    is_v2: ClassVar[bool] = True
+
+    def __init__(self, *items: CollapsibleItem, id: int | None = None) -> None:
+        """A collapsible of `items`.
+
+        Raises:
+            TypeError: An item is not a `CollapsibleItem`, or is already in another collapsible.
+        """
+        super().__init__(id=id)
+        self._items: list[CollapsibleItem] = []
+        for item in items:
+            self.add_item(item)
+
+    @property
+    def items(self) -> list[CollapsibleItem]:
+        """The entries, in order."""
+        return list(self._items)
+
+    @property
+    @override
+    def children(self) -> list[Item]:
+        """What every entry holds, entry by entry."""
+        return [child for item in self._items for child in item.children]
+
+    def add_item(self, item: CollapsibleItem) -> Self:
+        """Add an entry.
+
+        Raises:
+            TypeError: `item` is not a `CollapsibleItem`, or is already in a collapsible.
+        """
+        item = _entry(item)
+        if item.collapsible is not None:
+            msg = f"{item!r} is already in {item.collapsible!r}"
+            raise TypeError(msg)
+        self._items.append(item)
+        item.join(self)
+        return self
+
+    def remove_item(self, item: CollapsibleItem) -> Self:
+        """Remove an entry (nothing happens if it is not in the collapsible)."""
+        if item in self._items:
+            self._items.remove(item)
+            item.join(None)
+        return self
+
+    def clear_items(self) -> Self:
+        """Remove every entry."""
+        for item in list(self._items):
+            self.remove_item(item)
+        return self
+
+    @override
+    def to_component(self) -> CollapsiblePayload:
+        """The collapsible as Discord takes it."""
+        return CollapsiblePayload(
+            id=unset_if_none(self.id), items=[item.to_payload() for item in self._items]
+        )
+
+    @override
+    def __repr__(self) -> str:
+        return f"<Collapsible items={len(self._items)}>"
+
+
+type ContainerItem = ActionRow | TextDisplay | Section | MediaGallery | Separator | File | Collapsible
 """What a container holds."""
 
 
@@ -129,7 +318,7 @@ class Container(Item):
 
     is_v2: ClassVar[bool] = True
 
-    __container_items__: ClassVar[list[tuple[str, Item]]] = []
+    __container_items__: ClassVar[list[tuple[str, object]]] = []
 
     @override
     def __init_subclass__(cls) -> None:
@@ -241,7 +430,36 @@ def _container_item(item: Item) -> ContainerItem:
     Raises:
         TypeError: It is not.
     """
+    if not isinstance(
+        item, ActionRow | TextDisplay | Section | MediaGallery | Separator | File | Collapsible
+    ):
+        msg = (
+            "a container holds rows, text, sections, galleries, separators, files and collapsibles, "
+            f"not {item!r}"
+        )
+        raise TypeError(msg)
+    return item
+
+
+def _collapsible_child(item: Item) -> CollapsibleChild:
+    """`item`, checked to be something a collapsible's entry holds.
+
+    Raises:
+        TypeError: It is not.
+    """
     if not isinstance(item, ActionRow | TextDisplay | Section | MediaGallery | Separator | File):
-        msg = f"a container holds rows, text, sections, galleries, separators and files, not {item!r}"
+        msg = f"a collapsible holds rows, text, sections, galleries, separators and files, not {item!r}"
+        raise TypeError(msg)
+    return item
+
+
+def _entry(item: object) -> CollapsibleItem:
+    """`item`, checked to be a collapsible's entry.
+
+    Raises:
+        TypeError: It is not.
+    """
+    if not isinstance(item, CollapsibleItem):
+        msg = f"a collapsible holds ui.CollapsibleItem entries, not {item!r}"
         raise TypeError(msg)
     return item

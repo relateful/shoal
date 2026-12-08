@@ -199,6 +199,8 @@ class ComponentType(DiscordIntEnum):
     RADIO_GROUP = 21
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
+    COLLAPSIBLE = 24
+    """Not yet in Discord's docs; see `Collapsible`."""
 
 
 class ButtonStyle(DiscordIntEnum):
@@ -644,8 +646,50 @@ class Section(Payload, tag=9, tag_field="type"):
     accessory: SectionAccessory
 
 
-type ContainerChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent
-"""What a container can hold.
+type CollapsibleItemChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent
+"""What a collapsible's item can hold.
+
+Not yet in Discord's docs; see `Collapsible`.
+
+Discord: https://docs.discord.com/developers/components/reference
+"""
+
+
+class CollapsibleItem(Payload):
+    """One entry of a collapsible: a label to click, and the components it shows or hides.
+
+    It is not a component itself.
+
+    Not yet in Discord's docs: collapsibles are being tested in Discord's clients, and this follows
+    the shape announced there. It may change before Discord documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    label: str
+    description: str | UnsetType = UNSET
+    components: list[CollapsibleItemChild]
+    expanded: bool | UnsetType = UNSET
+    """Whether it starts open; Discord's default is closed."""
+
+
+class Collapsible(Payload, tag=24, tag_field="type"):
+    """Entries that each show or hide their components when clicked. Needs `MessageFlags.is_components_v2`.
+
+    Not yet in Discord's docs: collapsibles are being tested in Discord's clients, and this follows
+    the shape announced there. It may change before Discord documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    id: int | UnsetType = UNSET
+    items: list[CollapsibleItem]
+
+
+type ContainerChild = (
+    ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent | Collapsible
+)
+"""What a container can hold (a collapsible is not yet in Discord's docs).
 
 Discord: https://docs.discord.com/developers/components/reference#container-container-child-components
 """
@@ -696,7 +740,7 @@ class Label(Payload, tag=18, tag_field="type"):
 
 
 type MessageComponent = (
-    ActionRow | Section | TextDisplay | MediaGallery | FileComponent | Separator | Container
+    ActionRow | Section | TextDisplay | MediaGallery | FileComponent | Separator | Container | Collapsible
 )
 """A top-level component of a message. Every type but `ActionRow` needs `MessageFlags.is_components_v2`.
 
@@ -730,6 +774,7 @@ type Component = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | Collapsible
 )
 """Any component this version of Shoal knows.
 

@@ -207,9 +207,9 @@ its own task.
 
 ### Layouts (Components V2)
 
-A `LayoutView` is the whole message: text, images, sections and containers, with buttons and
-selects in action rows among them. It replaces the message's content and embeds, so sending it with
-`content` or `embeds` raises `TypeError`.
+A `LayoutView` is the whole message: text, images, sections, containers and collapsibles, with
+buttons and selects in action rows among them. It replaces the message's content and embeds, so
+sending it with `content` or `embeds` raises `TypeError`.
 
 ```python
 class Status(ui.LayoutView):
@@ -237,6 +237,24 @@ Items declared on the class are copied for each view. A method decorated through
 (`ui.File(upload)` shows it in place). The message holds at most 40 components, counting those
 inside others, and 4,000 characters of text across all its text displays (a modal's text displays
 share the same limit); every `id` you give a component must be unique in it.
+
+A collapsible holds entries that each show or hide their items when clicked, at the top of the
+message or in a container. Discord is still testing collapsibles and has not documented them yet,
+so their shape may change.
+
+```python
+class Help(ui.LayoutView):
+    row = ui.ActionRow()
+    start_here = ui.CollapsibleItem("How do I start?", "Run `/setup`.", row, expanded=True)
+    faq = ui.Collapsible(start_here, ui.CollapsibleItem("Is it free?", "Yes.", description="Pricing"))
+
+    @row.button(label="Start setup")
+    async def start(self, interaction: shoal.Interaction, button: ui.Button) -> None:
+        await interaction.response.send_message("Starting", ephemeral=True)
+```
+
+Entries declared on the class are copied for each view like items, so `self.start_here.expanded`
+changes only that view's message.
 
 Modals take more than text: wrap any input in a `ui.Label`.
 

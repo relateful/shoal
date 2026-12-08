@@ -6,7 +6,7 @@ from shoal.ui.action_row import ActionRow
 from shoal.ui.button import Button
 from shoal.ui.content import Separator, TextDisplay, Thumbnail
 from shoal.ui.item import Item
-from shoal.ui.layout import Container, Section
+from shoal.ui.layout import Collapsible, CollapsibleItem, Container, Section
 from tests.support.calls import call_unchecked
 
 
@@ -99,3 +99,92 @@ def test_items_declared_on_a_container_must_fit_in_one() -> None:
 
     with pytest.raises(TypeError, match="a container holds"):
         Wrong()
+
+
+def test_a_collapsible_renders_its_entries() -> None:
+    first = CollapsibleItem("How do I start?", "Run /setup.", Separator(), expanded=True)
+    second = CollapsibleItem("Is it free?", TextDisplay("Yes."), description="Pricing")
+    collapsible = Collapsible(first, second, id=5)
+    collapsible.validate()
+    assert rendered(collapsible) == {
+        "type": 24,
+        "id": 5,
+        "items": [
+            {
+                "label": "How do I start?",
+                "components": [
+                    {"type": 10, "content": "Run /setup."},
+                    {"type": 14, "divider": True, "spacing": 1},
+                ],
+                "expanded": True,
+            },
+            {
+                "label": "Is it free?",
+                "description": "Pricing",
+                "components": [{"type": 10, "content": "Yes."}],
+            },
+        ],
+    }
+    assert collapsible.is_v2
+    assert collapsible.items == [first, second]
+    assert first.collapsible is collapsible
+    # The entries are not components: only the collapsible and what they hold are counted.
+    assert collapsible.count() == 4
+    assert all(child.parent is collapsible for child in collapsible.children)
+    assert repr(collapsible) == "<Collapsible items=2>"
+    assert repr(second) == "<CollapsibleItem label='Is it free?' items=1>"
+
+
+def parent_of(item: Item) -> Item | None:
+    """`item.parent`, read through a call so the checkers do not narrow it across changes."""
+    return item.parent
+
+
+def holder_of(entry: CollapsibleItem) -> Collapsible | None:
+    """`entry.collapsible`, read through a call for the same reason."""
+    return entry.collapsible
+
+
+def test_a_collapsible_entry_can_change_after_it_is_added() -> None:
+    entry = CollapsibleItem("More")
+    collapsible = Collapsible(entry)
+    late = TextDisplay("added later")
+    entry.add_item(late)
+    assert parent_of(late) is collapsible
+    entry.remove_item(late)
+    assert parent_of(late) is None
+    entry.add_item(late).clear_items()
+    assert entry.children == []
+    assert parent_of(late) is None
+    entry.add_item(late)
+    collapsible.remove_item(entry)
+    assert holder_of(entry) is None
+    assert parent_of(late) is None
+    assert collapsible.children == []
+    collapsible.add_item(entry).clear_items()
+    assert collapsible.items == []
+
+
+def test_a_collapsible_refuses_what_cannot_go_in_it() -> None:
+    with pytest.raises(TypeError, match="a collapsible holds rows"):
+        call_unchecked(CollapsibleItem, "x", Thumbnail("https://e.com/a.png"))
+    with pytest.raises(TypeError, match="a collapsible holds rows"):
+        call_unchecked(CollapsibleItem("x").add_item, Collapsible())
+    with pytest.raises(TypeError, match=r"ui\.CollapsibleItem entries"):
+        call_unchecked(Collapsible, TextDisplay("x"))
+    entry = CollapsibleItem("x")
+    Collapsible(entry)
+    with pytest.raises(TypeError, match="already in"):
+        Collapsible(entry)
+
+
+def test_a_container_holds_a_collapsible() -> None:
+    collapsible = Collapsible(CollapsibleItem("x", "y"))
+    container = Container(collapsible)
+    assert collapsible.parent is container
+    assert rendered(container) == {
+        "type": 17,
+        "components": [
+            {"type": 24, "items": [{"label": "x", "components": [{"type": 10, "content": "y"}]}]},
+        ],
+    }
