@@ -238,6 +238,23 @@ Items declared on the class are copied for each view. A method decorated through
 inside others, and 4,000 characters of text across all its text displays (a modal's text displays
 share the same limit); every `id` you give a component must be unique in it.
 
+A collapsible holds entries that each show or hide their items when clicked, at the top of the
+message or in a container. Discord is still testing collapsibles and has not documented them yet,
+so their shape may change.
+
+```python
+class Help(ui.LayoutView):
+    row = ui.ActionRow()
+    faq = ui.Collapsible(
+        ui.CollapsibleItem("How do I start?", "Run `/setup`.", row, expanded=True),
+        ui.CollapsibleItem("Is it free?", "Yes.", description="Pricing"),
+    )
+
+    @row.button(label="Start setup")
+    async def start(self, interaction: shoal.Interaction, button: ui.Button) -> None:
+        await interaction.response.send_message("Starting", ephemeral=True)
+```
+
 Modals take more than text: wrap any input in a `ui.Label`.
 
 ```python

@@ -114,7 +114,7 @@ class Item:
 
     @property
     def parent(self) -> "Item | None":
-        """The item holding this one (an action row, a section, a container or a label), if any."""
+        """The item holding this one (a row, a section, a container, a collapsible or a label), if any."""
         return self._parent
 
     @property
