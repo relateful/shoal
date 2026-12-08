@@ -11,12 +11,12 @@ from typing import override
 from shoal.models.base import unset_if_none
 from shoal.payloads.components import LABEL_DESCRIPTION_MAX_LENGTH, LABEL_MAX_LENGTH
 from shoal.payloads.components import Label as LabelPayload
-from shoal.ui.inputs import Checkbox, CheckboxGroup, FileUpload, RadioGroup
+from shoal.ui.inputs import Checkbox, CheckboxGroup, ColorPicker, FileUpload, RadioGroup
 from shoal.ui.item import Item, check_length
 from shoal.ui.select import BaseSelect
 from shoal.ui.text_input import TextInput
 
-type LabelItem = TextInput | BaseSelect | FileUpload | RadioGroup | CheckboxGroup | Checkbox
+type LabelItem = TextInput | BaseSelect | FileUpload | RadioGroup | CheckboxGroup | Checkbox | ColorPicker
 """What a label can describe."""
 
 
@@ -83,7 +83,9 @@ class Label(Item):
 
 
 def _label_item(item: Item) -> LabelItem:
-    if not isinstance(item, TextInput | BaseSelect | FileUpload | RadioGroup | CheckboxGroup | Checkbox):
-        msg = f"a label holds a text input, a select, a file upload, radios or checkboxes, not {item!r}"
+    if not isinstance(
+        item, TextInput | BaseSelect | FileUpload | RadioGroup | CheckboxGroup | Checkbox | ColorPicker
+    ):
+        msg = f"a label holds a text input, a select, a file upload, choices or a colour, not {item!r}"
         raise TypeError(msg)
     return item

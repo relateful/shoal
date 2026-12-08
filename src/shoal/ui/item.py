@@ -14,6 +14,7 @@ from shoal.payloads.components import (
     LEGACY_MESSAGE_MAX_ACTION_ROWS,
     Component,
     SubmittedCheckbox,
+    SubmittedColorPicker,
     SubmittedLabelChild,
     SubmittedRadioGroup,
     SubmittedTextInput,
@@ -269,6 +270,8 @@ def submitted_values(submitted: SubmittedLabelChild) -> list[str]:
             return [] if submitted.value is None else [submitted.value]
         case SubmittedCheckbox():
             return ["true"] if submitted.value else []
+        case SubmittedColorPicker():
+            return [] if submitted.value is None else [str(submitted.value)]
         case _:
             return [str(value) for value in submitted.values]
 

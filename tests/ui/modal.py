@@ -7,9 +7,10 @@ import pytest
 
 from shoal.client.interaction import Interaction
 from shoal.core.codec import encode_json
+from shoal.models.colour import Colour
 from shoal.payloads import CheckboxGroupOption, RadioGroupOption, TextInputStyle
 from shoal.ui.content import TextDisplay
-from shoal.ui.inputs import Checkbox, CheckboxGroup, FileUpload, RadioGroup
+from shoal.ui.inputs import Checkbox, CheckboxGroup, ColorPicker, FileUpload, RadioGroup
 from shoal.ui.label import Label
 from shoal.ui.modal import Modal
 from shoal.ui.text_input import TextInput
@@ -308,3 +309,56 @@ def test_a_modal_refuses_what_discord_would() -> None:
         twice.to_modal()
     with pytest.raises(TypeError, match="put inputs in a"):
         call_unchecked(Modal(title="x").add_item, Checkbox())
+
+
+class Palette(Modal, title="Palette"):
+    accent = Label("Accent", ColorPicker(custom_id="accent"))
+    trim = Label("Trim", ColorPicker(custom_id="trim", required=False, default=0x123456))
+    odd = Label("Odd", ColorPicker(custom_id="odd", required=False))
+    hexed = Label("Hexed", ColorPicker(custom_id="hexed", required=False, default=0x654321))
+
+    def __init__(self) -> None:
+        super().__init__(custom_id="palette")
+
+
+def test_a_color_picker_shows_in_a_label() -> None:
+    components = msgspec.json.decode(encode_json(Palette().to_modal()))["components"]
+    assert components[0] == {
+        "type": 18,
+        "label": "Accent",
+        "component": {"type": 28, "custom_id": "accent", "required": True},
+    }
+    assert components[1]["component"]["default"] == 0x123456
+
+
+def picked(label: Label) -> Colour | None:
+    """The colour a label's picker holds, read through a call so the checkers do not narrow it."""
+    assert isinstance(label.component, ColorPicker)
+    return label.component.value
+
+
+async def test_a_submission_fills_color_pickers(caplog: pytest.LogCaptureFixture) -> None:
+    client, transport = await started()
+    opener = await client.process_interaction(payload(command("palette")))
+    form = Palette()
+    transport.queue(204)
+    await opener.response.send_modal(form)
+    components = [
+        {"type": 18, "id": 1, "component": {"type": 28, "id": 2, "custom_id": "accent", "value": 0x5865F2}},
+        {"type": 18, "id": 3, "component": {"type": 28, "id": 4, "custom_id": "trim", "value": None}},
+        # A value Discord should never send is read as no colour rather than failing the submission.
+        {"type": 18, "id": 5, "component": {"type": 28, "id": 6, "custom_id": "odd", "value": 0x1000000}},
+        # A value of the wrong type does not decode: the label is skipped and the rest still fills.
+        {"type": 18, "id": 7, "component": {"type": 28, "id": 8, "custom_id": "hexed", "value": "#5865F2"}},
+    ]
+    submission = common() | {"type": 5, "data": {"custom_id": "palette", "components": components}}
+    assert picked(form.trim) == Colour(0x123456)
+    with caplog.at_level(logging.WARNING, logger="shoal.ui"):
+        await client.process_interaction(payload(submission))
+    assert await form.wait() is False
+    assert "is not a colour" in caplog.text
+    assert picked(form.accent) == Colour(0x5865F2)
+    assert isinstance(picked(form.accent), Colour)
+    assert picked(form.trim) is None
+    assert picked(form.odd) is None
+    assert picked(form.hexed) == Colour(0x654321)

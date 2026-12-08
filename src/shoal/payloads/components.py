@@ -199,6 +199,8 @@ class ComponentType(DiscordIntEnum):
     RADIO_GROUP = 21
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
+    COLOR_PICKER = 28
+    """Not yet in Discord's docs; see `ColorPicker`."""
 
 
 class ButtonStyle(DiscordIntEnum):
@@ -607,6 +609,23 @@ class Checkbox(Payload, tag=23, tag_field="type"):
     default: bool | UnsetType = UNSET
 
 
+class ColorPicker(Payload, tag=28, tag_field="type"):
+    """Lets the user pick a colour, in a modal; it goes in a `Label`.
+
+    Not yet in Discord's docs: color pickers are being tested in Discord's clients, and this follows
+    the shape announced there. It may change before Discord documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    id: int | UnsetType = UNSET
+    custom_id: str
+    required: bool | UnsetType = UNSET
+    """Defaults to `True`."""
+    default: int | UnsetType | None = UNSET
+    """The colour picked to begin with, as RGB from `0x000000` to `0xFFFFFF`."""
+
+
 type ActionRowChild = (
     Button | StringSelect | UserSelect | RoleSelect | MentionableSelect | ChannelSelect | TextInput
 )
@@ -675,8 +694,9 @@ type LabelChild = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | ColorPicker
 )
-"""What a label can describe.
+"""What a label can describe (a color picker is not yet in Discord's docs).
 
 Discord: https://docs.discord.com/developers/components/reference#label-label-child-components
 """
@@ -730,6 +750,7 @@ type Component = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | ColorPicker
 )
 """Any component this version of Shoal knows.
 
@@ -856,6 +877,20 @@ class SubmittedCheckbox(Payload, tag=23, tag_field="type"):
     value: bool
 
 
+class SubmittedColorPicker(Payload, tag=28, tag_field="type"):
+    """The colour picked, as RGB, or `None` if none was.
+
+    Not yet in Discord's docs: color pickers are being tested in Discord's clients, and this follows
+    the shape announced there. It may change before Discord documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    id: int
+    custom_id: str
+    value: int | None
+
+
 type SubmittedLabelChild = (
     SubmittedTextInput
     | SubmittedStringSelect
@@ -867,6 +902,7 @@ type SubmittedLabelChild = (
     | SubmittedRadioGroup
     | SubmittedCheckboxGroup
     | SubmittedCheckbox
+    | SubmittedColorPicker
 )
 """The input inside a submitted label.
 

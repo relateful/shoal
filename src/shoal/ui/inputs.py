@@ -1,15 +1,17 @@
-"""What else a modal can ask for: files, a single choice, several choices, or a yes or no.
+"""What else a modal can ask for: files, a single choice, several choices, a yes or no, or a colour.
 
     class Report(ui.Modal, title="Report a bug"):
         screenshot = ui.Label("Screenshot", ui.FileUpload(file_types=["image"]))
         severity = ui.Label("Severity", ui.RadioGroup(options=[...]))
         public = ui.Label("Make it public", ui.Checkbox())
+        colour = ui.Label("Label colour", ui.ColorPicker(required=False))
 
 Each goes in a `ui.Label`, as Discord requires.
 
 Discord: https://docs.discord.com/developers/components/reference#file-upload
 """
 
+import logging
 from collections.abc import Sequence
 from typing import override
 
@@ -18,6 +20,7 @@ from msgspec import UNSET, UnsetType
 from shoal.client.interaction import Interaction
 from shoal.core.snowflake import Snowflake
 from shoal.models.base import unset_if_none
+from shoal.models.colour import Colour
 from shoal.payloads.components import (
     CHECKBOX_GROUP_MAX_OPTIONS,
     FILE_UPLOAD_MAX_FILE_TYPES,
@@ -30,11 +33,14 @@ from shoal.payloads.components import (
 )
 from shoal.payloads.components import Checkbox as CheckboxPayload
 from shoal.payloads.components import CheckboxGroup as CheckboxGroupPayload
+from shoal.payloads.components import ColorPicker as ColorPickerPayload
 from shoal.payloads.components import FileUpload as FileUploadPayload
 from shoal.payloads.components import RadioGroup as RadioGroupPayload
 from shoal.payloads.interactions import ResolvedData
 from shoal.payloads.message import Attachment
 from shoal.ui.item import InteractiveItem, check_count, check_length
+
+_log = logging.getLogger("shoal.ui")
 
 
 def check_choices(
@@ -315,3 +321,66 @@ class Checkbox(InteractiveItem):
     @override
     def __repr__(self) -> str:
         return f"<Checkbox custom_id={self.custom_id!r}>"
+
+
+class ColorPicker(InteractiveItem):
+    """Lets the user pick a colour, or type its hex code; `value` holds it once the modal is submitted.
+
+    Not yet in Discord's docs: color pickers are being tested in Discord's clients, and this follows
+    the shape announced there. It may change before Discord documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference
+    """
+
+    __slots__ = ("_submitted", "_value", "default", "required")
+
+    def __init__(
+        self,
+        *,
+        custom_id: str | None = None,
+        required: bool = True,
+        default: int | None = None,
+        id: int | None = None,
+    ) -> None:
+        """A color picker starting at `default` (`0xRRGGBB`, or a `Colour`), if given.
+
+        Raises:
+            ValueError: `default` is not between 0 and `0xFFFFFF`.
+        """
+        super().__init__(custom_id=custom_id, id=id)
+        self.required: bool = required
+        self.default: Colour | None = None if default is None else Colour(default)
+        self._value: Colour | None = None
+        self._submitted: bool = False
+
+    @property
+    def value(self) -> Colour | None:
+        """The colour picked, or `None` if none was (`default` until the modal is submitted)."""
+        return self._value if self._submitted else self.default
+
+    @override
+    def refresh(self, interaction: Interaction, values: Sequence[str], resolved: ResolvedData | None) -> None:
+        self._submitted = True
+        self._value = self._colour(values[0]) if values else None
+
+    def _colour(self, raw: str) -> Colour | None:
+        """The colour a submission carries; anything else is logged and read as no colour."""
+        try:
+            return Colour(int(raw))
+        except ValueError:
+            _log.warning("%r: submitted %r, which is not a colour; read as no colour", self, raw)
+            return None
+
+    @override
+    def to_component(self) -> ColorPickerPayload:
+        """The color picker as Discord takes it."""
+        return ColorPickerPayload(
+            id=unset_if_none(self.id),
+            custom_id=self.custom_id,
+            required=self.required,
+            default=unset_if_none(self.default),
+        )
+
+    @override
+    def __repr__(self) -> str:
+        return f"<ColorPicker custom_id={self.custom_id!r}>"

@@ -12,6 +12,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
+- Color pickers in modals, ahead of Discord documenting them: `ui.ColorPicker` (in a `ui.Label`; its
+  `value` is a `Colour`), and the `ColorPicker` and `SubmittedColorPicker` payloads. Their shape
+  follows what Discord announced to library developers and may change once Discord documents it.
 
 ### Changed
 
