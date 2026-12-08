@@ -7,9 +7,10 @@ import pytest
 
 from shoal.client.interaction import Interaction
 from shoal.core.codec import encode_json
+from shoal.models.colour import Colour
 from shoal.payloads import CheckboxGroupOption, RadioGroupOption, TextInputStyle
 from shoal.ui.content import TextDisplay
-from shoal.ui.inputs import Checkbox, CheckboxGroup, FileUpload, RadioGroup
+from shoal.ui.inputs import Checkbox, CheckboxGroup, ColorPicker, FileUpload, RadioGroup
 from shoal.ui.label import Label
 from shoal.ui.modal import Modal
 from shoal.ui.text_input import TextInput
@@ -308,3 +309,45 @@ def test_a_modal_refuses_what_discord_would() -> None:
         twice.to_modal()
     with pytest.raises(TypeError, match="put inputs in a"):
         call_unchecked(Modal(title="x").add_item, Checkbox())
+
+
+class Palette(Modal, title="Palette"):
+    accent = Label("Accent", ColorPicker(custom_id="accent"))
+    trim = Label("Trim", ColorPicker(custom_id="trim", required=False))
+    odd = Label("Odd", ColorPicker(custom_id="odd", required=False))
+
+    def __init__(self) -> None:
+        super().__init__(custom_id="palette")
+
+
+def test_a_color_picker_shows_in_a_label() -> None:
+    components = msgspec.json.decode(encode_json(Palette().to_modal()))["components"]
+    assert components[0] == {
+        "type": 18,
+        "label": "Accent",
+        "component": {"type": 28, "custom_id": "accent", "required": True},
+    }
+
+
+async def test_a_submission_fills_color_pickers() -> None:
+    client, transport = await started()
+    opener = await client.process_interaction(payload(command("palette")))
+    form = Palette()
+    transport.queue(204)
+    await opener.response.send_modal(form)
+    components = [
+        {"type": 18, "id": 1, "component": {"type": 28, "id": 2, "custom_id": "accent", "value": 0x5865F2}},
+        {"type": 18, "id": 3, "component": {"type": 28, "id": 4, "custom_id": "trim", "value": None}},
+        # A value Discord should never send is read as no colour rather than failing the submission.
+        {"type": 18, "id": 5, "component": {"type": 28, "id": 6, "custom_id": "odd", "value": 0x1000000}},
+    ]
+    submission = common() | {"type": 5, "data": {"custom_id": "palette", "components": components}}
+    await client.process_interaction(payload(submission))
+    assert await form.wait() is False
+    assert isinstance(form.accent.component, ColorPicker)
+    assert form.accent.component.value == Colour(0x5865F2)
+    assert isinstance(form.accent.component.value, Colour)
+    assert isinstance(form.trim.component, ColorPicker)
+    assert form.trim.component.value is None
+    assert isinstance(form.odd.component, ColorPicker)
+    assert form.odd.component.value is None

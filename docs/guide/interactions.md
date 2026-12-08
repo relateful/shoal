@@ -215,8 +215,8 @@ params = CreateMessageParams(
 ```
 
 Everything except action rows needs `MessageFlags(is_components_v2=True)`. Modals take `Label`s,
-each wrapping one input (`TextInput`, a select, `RadioGroup`, `CheckboxGroup`, `Checkbox` or
-`FileUpload`), and `TextDisplay`s for text between them.
+each wrapping one input (`TextInput`, a select, `RadioGroup`, `CheckboxGroup`, `Checkbox`,
+`FileUpload`, or `ColorPicker`, which Discord has not documented yet), and `TextDisplay`s for text between them.
 
 Components you **receive** (on a message, or in a modal submission) are kept as plain JSON, so a
 component type Discord adds later never stops a message from decoding. Decode them when you need

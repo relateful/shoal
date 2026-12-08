@@ -2,8 +2,9 @@ import msgspec
 import pytest
 
 from shoal.core.codec import encode_json
+from shoal.models.colour import Colour
 from shoal.payloads import CheckboxGroupOption, RadioGroupOption
-from shoal.ui.inputs import Checkbox, CheckboxGroup, FileUpload, RadioGroup
+from shoal.ui.inputs import Checkbox, CheckboxGroup, ColorPicker, FileUpload, RadioGroup
 from shoal.ui.item import Item
 
 
@@ -101,3 +102,27 @@ def test_a_checkbox_starts_at_its_default() -> None:
 def test_inputs_discord_would_refuse_are_refused(item: Item, problem: str) -> None:
     with pytest.raises(ValueError, match=problem):
         item.validate()
+
+
+def test_a_color_picker_starts_at_its_default() -> None:
+    picker = ColorPicker(custom_id="tint", default=0x5865F2, id=4)
+    assert picker.default == Colour(0x5865F2)
+    assert picker.value is None
+    assert rendered(picker) == {
+        "type": 28,
+        "id": 4,
+        "custom_id": "tint",
+        "required": True,
+        "default": 0x5865F2,
+    }
+    assert rendered(ColorPicker(custom_id="any", required=False)) == {
+        "type": 28,
+        "custom_id": "any",
+        "required": False,
+    }
+    assert repr(picker) == "<ColorPicker custom_id='tint'>"
+
+
+def test_a_color_picker_default_must_be_a_colour() -> None:
+    with pytest.raises(ValueError, match="between 0 and 0xFFFFFF"):
+        ColorPicker(default=0x1000000)
