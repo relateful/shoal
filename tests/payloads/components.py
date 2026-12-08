@@ -40,6 +40,7 @@ from shoal.payloads import (
     TextInput,
     TextInputStyle,
     Thumbnail,
+    ThumbnailSize,
     UnfurledMediaItem,
     UnfurledMediaItemFlags,
     UnknownComponent,
@@ -214,3 +215,11 @@ def test_media_items_carry_content_scan_flags() -> None:
         is_gore_content=True, is_self_harm_content=True
     )
     assert not item.content_scan_metadata.flags.is_explicit_content
+
+
+def test_a_thumbnail_size_decodes_and_encodes_back_unchanged() -> None:
+    raw: JSONObject = {"type": 11, "media": {"url": "https://x"}, "size": 3}
+    [thumbnail] = parse_components([raw])
+    assert isinstance(thumbnail, Thumbnail)
+    assert thumbnail.size is ThumbnailSize.MEDIUM
+    assert msgspec.json.decode(encode_json(thumbnail)) == raw

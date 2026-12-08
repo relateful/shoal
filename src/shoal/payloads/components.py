@@ -237,6 +237,27 @@ class SeparatorSpacing(DiscordIntEnum):
     LARGE = 2
 
 
+class ThumbnailSize(DiscordIntEnum):
+    """How big a thumbnail shows.
+
+    Not yet in Discord's docs: thumbnail sizes are being tested in Discord's clients, and this
+    follows the shape announced there. It may change before Discord documents it.
+
+    Discord: https://docs.discord.com/developers/components/reference#thumbnail
+    """
+
+    LARGE_RESPONSIVE = 0
+    """Discord's default: large on larger screens, medium on small ones."""
+    LARGE = 1
+    """85 pixels."""
+    MEDIUM_RESPONSIVE = 2
+    """Medium on larger screens, small on small ones."""
+    MEDIUM = 3
+    """60 pixels."""
+    SMALL = 4
+    """40 pixels."""
+
+
 class SelectDefaultValueType(DiscordStrEnum):
     """What a select menu's default value refers to.
 
@@ -512,6 +533,8 @@ class Thumbnail(Payload, tag=11, tag_field="type"):
     description: str | UnsetType | None = UNSET
     """Alt text, up to 1024 characters."""
     spoiler: bool | UnsetType = UNSET
+    size: ThumbnailSize | UnsetType = UNSET
+    """Not yet in Discord's docs; see `ThumbnailSize`."""
 
 
 class MediaGallery(Payload, tag=12, tag_field="type"):
