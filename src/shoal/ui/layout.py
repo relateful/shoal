@@ -142,6 +142,9 @@ class CollapsibleItem:
 
     __slots__ = ("_children", "_collapsible", "description", "expanded", "label")
 
+    __shoal_template__: ClassVar[bool] = True
+    """Copied per instance when declared on a view, container or modal class (see `item.TEMPLATE`)."""
+
     def __init__(
         self,
         label: str,
@@ -315,7 +318,7 @@ class Container(Item):
 
     is_v2: ClassVar[bool] = True
 
-    __container_items__: ClassVar[list[tuple[str, Item]]] = []
+    __container_items__: ClassVar[list[tuple[str, object]]] = []
 
     @override
     def __init_subclass__(cls) -> None:
