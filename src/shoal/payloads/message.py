@@ -576,6 +576,8 @@ class Message(Payload):
     """Absent without the Message Content intent."""
     call: MessageCall | UnsetType = UNSET
     shared_client_theme: SharedClientTheme | UnsetType = UNSET
+    actor: User | UnsetType = UNSET
+    """Who caused the message when that is not `author`, such as who added the bot, on its join message."""
 
 
 class AllowedMentionType(DiscordStrEnum):
