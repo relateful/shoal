@@ -12,6 +12,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
+- `Message.actor`, the user who caused a message when that is not its author, such as who added the
+  bot on its join message (docs#8759).
+- CDN images as AVIF: `Asset.with_format("avif")`, animated for animated images, as Discord's CDN
+  now serves them (docs#8763).
+- Thumbnail sizes: `ui.Thumbnail(size=...)`, `Thumbnail.size` and the `ThumbnailSize` enum
+  (`LARGE_RESPONSIVE`, `LARGE`, `MEDIUM_RESPONSIVE`, `MEDIUM`, `SMALL`) (docs#8780).
+- Color pickers in modals: `ui.ColorPicker` (in a `ui.Label`; its `value` is a `Colour`), and the
+  `ColorPicker` and `SubmittedColorPicker` payloads (docs#8780).
+- Collapsibles: `ui.Collapsible` and `ui.CollapsibleItem`, at the top of a `LayoutView` or in a
+  `ui.Container`, the `Collapsible` and `CollapsibleItem` payloads, and their limits
+  (`COLLAPSIBLE_MAX_ITEMS`, `COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH`,
+  `COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH`) (docs#8780).
+- Overflow menus: `ui.OverflowMenu`, `ui.OverflowMenuGroup` and `ui.MenuActionItem` (with
+  `@group.action`), in action rows and as a section's accessory, the `OverflowMenu`,
+  `OverflowMenuGroup`, `MenuActionItem` and `MenuActionItemStyle` payloads, and their limits
+  (`OVERFLOW_MENU_MAX_ITEMS`, `OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH`,
+  `MENU_ACTION_ITEM_LABEL_MAX_LENGTH`, `MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH`,
+  `MENU_ACTION_ITEM_URL_MAX_LENGTH`) (docs#8780).
 
 ### Changed
 
