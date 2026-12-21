@@ -41,6 +41,7 @@ from shoal.payloads import (
     TextInput,
     TextInputStyle,
     Thumbnail,
+    ThumbnailSize,
     UnfurledMediaItem,
     UnfurledMediaItemFlags,
     UnknownComponent,
@@ -246,3 +247,11 @@ def test_a_collapsible_decodes_and_encodes_back_unchanged() -> None:
     assert collapsible.items[0].expanded is True
     assert isinstance(collapsible.items[1].expanded, msgspec.UnsetType)
     assert msgspec.json.decode(encode_json(container)) == raw
+
+
+def test_a_thumbnail_size_decodes_and_encodes_back_unchanged() -> None:
+    raw: JSONObject = {"type": 11, "media": {"url": "https://x"}, "size": 3}
+    [thumbnail] = parse_components([raw])
+    assert isinstance(thumbnail, Thumbnail)
+    assert thumbnail.size is ThumbnailSize.MEDIUM
+    assert msgspec.json.decode(encode_json(thumbnail)) == raw

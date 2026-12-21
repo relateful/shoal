@@ -257,6 +257,10 @@ class Help(ui.LayoutView):
 Entries declared on the class are copied for each view like items, so `self.start_here.expanded`
 changes only that view's message.
 
+`ui.Thumbnail(..., size=ThumbnailSize.SMALL)` (`from shoal.payloads import ThumbnailSize`) sets how
+big a thumbnail shows, from `SMALL` to `LARGE`; the `*_RESPONSIVE` sizes shrink when the message
+has less room, as on mobile, and `LARGE_RESPONSIVE` is Discord's default.
+
 Modals take more than text: wrap any input in a `ui.Label`.
 
 ```python
@@ -270,6 +274,9 @@ class Order(ui.Modal, title="Order"):
 
 After submission `size.component.value`, `toppings.component.values`, `photo.component.values` (the
 uploaded attachments) and `gift.component.value` hold the answers.
+
+`ui.ColorPicker(default=0x5865F2)` asks for a colour; after submission its `value` is a `Colour`, or
+`None` if none was picked (set `required=False` to allow that).
 
 ## Voice messages
 

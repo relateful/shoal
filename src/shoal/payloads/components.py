@@ -218,6 +218,7 @@ class ComponentType(DiscordIntEnum):
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
     COLLAPSIBLE = 24
+    COLOR_PICKER = 28
 
 
 class ButtonStyle(DiscordIntEnum):
@@ -254,6 +255,22 @@ class SeparatorSpacing(DiscordIntEnum):
 
     SMALL = 1
     LARGE = 2
+
+
+class ThumbnailSize(DiscordIntEnum):
+    """How big a thumbnail shows. Thumbnails are square.
+
+    A responsive size switches to a smaller one when the message has less room, as on mobile.
+
+    Discord: https://docs.discord.com/developers/components/reference#thumbnail-thumbnail-sizes
+    """
+
+    LARGE_RESPONSIVE = 0
+    """Discord's default."""
+    LARGE = 1
+    MEDIUM_RESPONSIVE = 2
+    MEDIUM = 3
+    SMALL = 4
 
 
 class SelectDefaultValueType(DiscordStrEnum):
@@ -521,7 +538,7 @@ class TextDisplay(Payload, tag=10, tag_field="type"):
 
 
 class Thumbnail(Payload, tag=11, tag_field="type"):
-    """A small image, used as a section's accessory.
+    """A small image, only usable as a section's accessory.
 
     Discord: https://docs.discord.com/developers/components/reference#thumbnail
     """
@@ -531,6 +548,8 @@ class Thumbnail(Payload, tag=11, tag_field="type"):
     description: str | UnsetType | None = UNSET
     """Alt text, up to 1024 characters."""
     spoiler: bool | UnsetType = UNSET
+    size: ThumbnailSize | UnsetType = UNSET
+    """Defaults to `ThumbnailSize.LARGE_RESPONSIVE`."""
 
 
 class MediaGallery(Payload, tag=12, tag_field="type"):
@@ -624,6 +643,20 @@ class Checkbox(Payload, tag=23, tag_field="type"):
     id: int | UnsetType = UNSET
     custom_id: str
     default: bool | UnsetType = UNSET
+
+
+class ColorPicker(Payload, tag=28, tag_field="type"):
+    """Lets the user pick a colour, in a modal; it goes in a `Label`. Transparency is not supported.
+
+    Discord: https://docs.discord.com/developers/components/reference#color-picker-color-picker-structure
+    """
+
+    id: int | UnsetType = UNSET
+    custom_id: str
+    required: bool | UnsetType = UNSET
+    """Defaults to `True`."""
+    default: int | UnsetType = UNSET
+    """The colour picked to begin with, as RGB from `0x000000` to `0xFFFFFF`."""
 
 
 type ActionRowChild = (
@@ -732,6 +765,7 @@ type LabelChild = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | ColorPicker
 )
 """What a label can describe.
 
@@ -788,6 +822,7 @@ type Component = (
     | CheckboxGroup
     | Checkbox
     | Collapsible
+    | ColorPicker
 )
 """Any component this version of Shoal knows.
 
@@ -914,6 +949,17 @@ class SubmittedCheckbox(Payload, tag=23, tag_field="type"):
     value: bool
 
 
+class SubmittedColorPicker(Payload, tag=28, tag_field="type"):
+    """The colour picked, as RGB, or `None` if the picker is not required and none was.
+
+    Discord: https://docs.discord.com/developers/components/reference#color-picker-color-picker-interaction-response-structure
+    """
+
+    id: int
+    custom_id: str
+    value: int | None
+
+
 type SubmittedLabelChild = (
     SubmittedTextInput
     | SubmittedStringSelect
@@ -925,6 +971,7 @@ type SubmittedLabelChild = (
     | SubmittedRadioGroup
     | SubmittedCheckboxGroup
     | SubmittedCheckbox
+    | SubmittedColorPicker
 )
 """The input inside a submitted label.
 
