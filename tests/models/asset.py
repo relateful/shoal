@@ -13,6 +13,11 @@ def test_static_images_are_png_and_animated_ones_animated_webp() -> None:
     assert animated.with_format("gif").url == f"{CDN}/avatars/1/a_abc.gif"
 
 
+def test_images_can_be_avif_and_animated_ones_animated_avif() -> None:
+    assert Asset.for_avatar(1, "abc").with_format("avif").url == f"{CDN}/avatars/1/abc.avif"
+    assert Asset.for_avatar(1, "a_abc").with_format("avif").url == f"{CDN}/avatars/1/a_abc.avif?animated=true"
+
+
 def test_sizes_are_powers_of_two_within_the_cdn_range() -> None:
     icon = Asset.for_guild_icon(2, "icon")
     assert icon.with_size(256).url == f"{CDN}/icons/2/icon.png?size=256"
