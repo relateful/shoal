@@ -505,6 +505,14 @@ class Message(PartialMessage):
         """Its poll."""
         return _value(self._data.poll)
 
+    @property
+    def actor(self) -> "User | None":
+        """Who caused it when that is not the author, such as who added the bot, on its join message."""
+        from shoal.models.user import User
+
+        actor = self._data.actor
+        return None if isinstance(actor, UnsetType) else User(self._state, actor)
+
     def is_system(self) -> bool:
         """Whether Discord generated it (joins, boosts, pins) rather than a user."""
         return self.type not in _USER_MESSAGE_TYPES
