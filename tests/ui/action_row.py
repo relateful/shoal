@@ -7,7 +7,7 @@ from shoal.payloads import ButtonStyle, SelectOption
 from shoal.ui.action_row import ActionRow
 from shoal.ui.button import Button, button
 from shoal.ui.content import TextDisplay
-from shoal.ui.layout import Container
+from shoal.ui.layout import Collapsible, CollapsibleItem, Container
 from shoal.ui.select import RoleSelect, Select
 from shoal.ui.view import LayoutView
 from tests.support.calls import call_unchecked
@@ -23,7 +23,7 @@ def test_a_row_holds_five_buttons_or_one_select() -> None:
     assert msgspec.json.decode(encode_json(row.to_component()))["id"] == 4
     with pytest.raises(ValueError, match="no room"):
         ActionRow(Button(), Select())
-    with pytest.raises(TypeError, match="buttons and selects"):
+    with pytest.raises(TypeError, match="buttons, selects and overflow menus"):
         call_unchecked(ActionRow().add_item, TextDisplay("x"))
 
 
@@ -137,5 +137,31 @@ def test_a_row_method_from_elsewhere_is_refused_when_the_row_joins_a_view() -> N
     async def lost(owner: object, interaction: Interaction, pressed: Button) -> None:
         del owner, interaction, pressed
 
-    with pytest.raises(TypeError, match="is not a method of the row"):
+    with pytest.raises(TypeError, match="is not a method of the item"):
         LayoutView().add_item(row)
+
+
+class Help(LayoutView):
+    row = ActionRow()
+    faq = Collapsible(CollapsibleItem("How do I start?", "Run /setup.", row))
+
+    def __init__(self) -> None:
+        super().__init__(timeout=None)
+        self.started = 0
+
+    @row.button(label="Start", custom_id="help:start")
+    async def start(self, interaction: Interaction, pressed: Button) -> None:
+        del interaction, pressed
+        self.started += 1
+
+
+async def test_a_row_inside_a_collapsible_runs_methods_on_the_view() -> None:
+    client, _ = await started()
+    view = Help()
+    assert view.row.parent is view.faq
+    assert view.faq.items[0].children[1] is view.row
+    assert view.row is not Help.row
+    client.add_view(view)
+    await client.process_interaction(payload(component("help:start")))
+    await settle()
+    assert view.started == 1
