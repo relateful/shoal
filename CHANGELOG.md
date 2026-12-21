@@ -7,10 +7,37 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Overflow menus, ahead of Discord documenting them: `ui.OverflowMenu`, `ui.OverflowMenuGroup` and
-  `ui.MenuActionItem` (with `@group.action`), in action rows and as a section's accessory, and the
-  `OverflowMenu`, `OverflowMenuGroup`, `MenuActionItem` and `MenuActionItemStyle` payloads. Their
-  shape follows what Discord's clients send today and may change once Discord documents it.
+- Voice: `VoiceConnection.set_media_sink_wants(default=..., ssrcs=...)` chooses whose audio the voice
+  server sends (opcode 15, Media Sink Wants), and `VoiceHello.v` reports the voice gateway version in
+  use (docs#8712).
+- `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
+  to audio files (docs#8741).
+- Overflow menus: `ui.OverflowMenu`, `ui.OverflowMenuGroup` and `ui.MenuActionItem` (with
+  `@group.action`), in action rows and as a section's accessory, the `OverflowMenu`,
+  `OverflowMenuGroup`, `MenuActionItem` and `MenuActionItemStyle` payloads, and their limits
+  (`OVERFLOW_MENU_MAX_ITEMS`, `OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH`,
+  `MENU_ACTION_ITEM_LABEL_MAX_LENGTH`, `MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH`,
+  `MENU_ACTION_ITEM_URL_MAX_LENGTH`) (docs#8780).
+
+### Changed
+
+- A `LayoutView` or `Modal` whose text displays hold more than 4,000 characters together (sections
+  and containers included) raises `ValueError` before it is sent, as does one `ui.TextDisplay` over
+  that: Discord now documents the limit (docs#8562).
+  `shoal.payloads.TEXT_DISPLAY_MAX_LENGTH` holds it.
+- `ApplicationIdentity.user_id` is always set now that Discord documents it (docs#8737); it was
+  optional while only Discord's examples showed it.
+- `GatewayCapabilities.channel_obfuscation` no longer has any effect: Discord obfuscates channels
+  for every bot since November 16, 2026 and documents no capabilities now (docs#8720). It is kept so
+  existing code still runs.
+
+### Fixed
+
+- Voice: DAVE works with davey 0.2, which `shoal[voice]` now requires. davey 0.2 no longer switches
+  keys while processing a commit or welcome, so with it installed (anyone installing `shoal[voice]`
+  since its release) the call's key never changed at a transition. Shoal now prepares each transition
+  and switches the key when Discord executes it, and a commit davey ignores is no longer treated
+  as unusable.
 
 ## [1.0.1] - 2026-11-09
 
