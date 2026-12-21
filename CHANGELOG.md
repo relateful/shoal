@@ -12,6 +12,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
+- `rest.subscriptions.get` takes `GetSubscriptionParams(user_id=...)`, which Discord requires with a
+  bot token (docs#8785).
 - `Message.actor`, the user who caused a message when that is not its author, such as who added the
   bot on its join message (docs#8759).
 

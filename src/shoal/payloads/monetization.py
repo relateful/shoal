@@ -168,6 +168,16 @@ class Subscription(Payload):
     """ISO 3166-1 alpha-2 code; only with a private OAuth2 scope."""
 
 
+class GetSubscriptionParams(Payload):
+    """Query of Get SKU Subscription.
+
+    Discord: https://docs.discord.com/developers/resources/subscription#get-sku-subscription
+    """
+
+    user_id: Snowflake | UnsetType = UNSET
+    """The subscriber; required, except with an OAuth2 token."""
+
+
 class ListSubscriptionsParams(Payload):
     """Query of List SKU Subscriptions.
 
