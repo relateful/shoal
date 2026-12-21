@@ -47,6 +47,7 @@ from shoal.payloads import (
     PingInteraction,
     PongResponse,
     SendFollowupParams,
+    SubmittedColorPicker,
     SubmittedLabel,
     SubmittedTextInput,
     TextInput,
@@ -194,6 +195,19 @@ def test_component_autocomplete_and_modal_interactions() -> None:
     assert isinstance(modal, ModalSubmitInteraction)
     [label] = parse_submitted_components(modal.data.components)
     assert label == SubmittedLabel(id=1, component=SubmittedTextInput(id=2, custom_id="name", value="Ada"))
+
+
+def test_a_submitted_color_picker_decodes_with_or_without_a_colour() -> None:
+    picked, empty = parse_submitted_components(
+        [
+            {"type": 18, "id": 1, "component": {"type": 28, "id": 2, "custom_id": "tint", "value": 0x5865F2}},
+            {"type": 18, "id": 3, "component": {"type": 28, "id": 4, "custom_id": "trim", "value": None}},
+        ]
+    )
+    assert picked == SubmittedLabel(
+        id=1, component=SubmittedColorPicker(id=2, custom_id="tint", value=0x5865F2)
+    )
+    assert empty == SubmittedLabel(id=3, component=SubmittedColorPicker(id=4, custom_id="trim", value=None))
 
 
 def test_a_ping_needs_only_its_identity() -> None:

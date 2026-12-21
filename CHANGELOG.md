@@ -18,6 +18,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   now serves them (docs#8763).
 - Thumbnail sizes: `ui.Thumbnail(size=...)`, `Thumbnail.size` and the `ThumbnailSize` enum
   (`LARGE_RESPONSIVE`, `LARGE`, `MEDIUM_RESPONSIVE`, `MEDIUM`, `SMALL`) (docs#8780).
+- Color pickers in modals: `ui.ColorPicker` (in a `ui.Label`; its `value` is a `Colour`), and the
+  `ColorPicker` and `SubmittedColorPicker` payloads (docs#8780).
 
 ### Changed
 
