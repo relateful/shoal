@@ -262,3 +262,11 @@ async def test_partial_messages_fetch_the_rest() -> None:
     assert world.last_request()[:2] == ("GET", f"/channels/{THREAD}/messages/5")
     assert repr(partial) == "<PartialMessage id=5>"
     assert partial.id == Snowflake(5)
+
+
+async def test_a_bot_join_message_names_who_added_the_bot() -> None:
+    world = await World.started()
+    joined = Message(world.state, from_rest(message(5) | {"type": 7, "actor": user(BOB, "bob")}))
+    assert isinstance(joined.actor, User)
+    assert joined.actor.id == BOB
+    assert Message(world.state, from_rest(message(6))).actor is None

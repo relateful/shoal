@@ -10,7 +10,7 @@ from typing import Literal, Self, final, override
 
 from shoal.payloads.api import CDN_BASE_URL, CDN_IMAGE_MAX_SIZE, CDN_IMAGE_MIN_SIZE
 
-type ImageFormat = Literal["png", "jpg", "jpeg", "webp", "gif", "json"]
+type ImageFormat = Literal["png", "jpg", "jpeg", "webp", "gif", "avif", "json"]
 """An image file extension Discord's CDN serves.
 
 Discord: https://docs.discord.com/developers/reference#image-formatting-image-formats
@@ -22,8 +22,8 @@ class Asset:
     """One image on Discord's CDN, with a format and an optional size.
 
     Animated images (their hash starts with `a_`) are served as animated WebP by default, which
-    Discord recommends because it works whatever format was uploaded; ask for `with_format("gif")`
-    when you need a GIF. Static images default to PNG.
+    Discord recommends because it works whatever format was uploaded; `with_format("avif")` serves
+    animated AVIF, which works as well, and `with_format("gif")` a GIF. Static images default to PNG.
 
     Discord: https://docs.discord.com/developers/reference#image-formatting
     """
@@ -123,7 +123,7 @@ class Asset:
         query: list[str] = []
         if self._size is not None and self._sizable:
             query.append(f"size={self._size}")
-        if self._animated and self._format == "webp":
+        if self._animated and self._format in {"webp", "avif"}:
             query.append("animated=true")
         suffix = f"?{'&'.join(query)}" if query else ""
         return f"{CDN_BASE_URL}/{self._path}.{self._format}{suffix}"
