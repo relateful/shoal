@@ -253,8 +253,7 @@ After submission `size.component.value`, `toppings.component.values`, `photo.com
 uploaded attachments) and `gift.component.value` hold the answers.
 
 `ui.ColorPicker(default=0x5865F2)` asks for a colour; after submission its `value` is a `Colour`, or
-`None` if none was picked (set `required=False` to allow that). Discord is still testing color
-pickers and has not documented them yet, so their shape may change.
+`None` if none was picked (set `required=False` to allow that).
 
 ## Voice messages
 

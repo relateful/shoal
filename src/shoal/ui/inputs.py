@@ -324,12 +324,9 @@ class Checkbox(InteractiveItem):
 
 
 class ColorPicker(InteractiveItem):
-    """Lets the user pick a colour, or type its hex code; `value` holds it once the modal is submitted.
+    """Lets the user pick a colour; `value` holds it once the modal is submitted.
 
-    Not yet in Discord's docs: color pickers are being tested in Discord's clients, and this follows
-    the shape announced there. It may change before Discord documents it.
-
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#color-picker
     """
 
     __slots__ = ("_submitted", "_value", "default", "required")

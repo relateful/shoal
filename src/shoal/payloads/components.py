@@ -200,7 +200,6 @@ class ComponentType(DiscordIntEnum):
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
     COLOR_PICKER = 28
-    """Not yet in Discord's docs; see `ColorPicker`."""
 
 
 class ButtonStyle(DiscordIntEnum):
@@ -610,19 +609,16 @@ class Checkbox(Payload, tag=23, tag_field="type"):
 
 
 class ColorPicker(Payload, tag=28, tag_field="type"):
-    """Lets the user pick a colour, in a modal; it goes in a `Label`.
+    """Lets the user pick a colour, in a modal; it goes in a `Label`. Transparency is not supported.
 
-    Not yet in Discord's docs: color pickers are being tested in Discord's clients, and this follows
-    the shape announced there. It may change before Discord documents it.
-
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#color-picker-color-picker-structure
     """
 
     id: int | UnsetType = UNSET
     custom_id: str
     required: bool | UnsetType = UNSET
     """Defaults to `True`."""
-    default: int | UnsetType | None = UNSET
+    default: int | UnsetType = UNSET
     """The colour picked to begin with, as RGB from `0x000000` to `0xFFFFFF`."""
 
 
@@ -696,7 +692,7 @@ type LabelChild = (
     | Checkbox
     | ColorPicker
 )
-"""What a label can describe (a color picker is not yet in Discord's docs).
+"""What a label can describe.
 
 Discord: https://docs.discord.com/developers/components/reference#label-label-child-components
 """
@@ -878,12 +874,9 @@ class SubmittedCheckbox(Payload, tag=23, tag_field="type"):
 
 
 class SubmittedColorPicker(Payload, tag=28, tag_field="type"):
-    """The colour picked, as RGB, or `None` if none was.
+    """The colour picked, as RGB, or `None` if the picker is not required and none was.
 
-    Not yet in Discord's docs: color pickers are being tested in Discord's clients, and this follows
-    the shape announced there. It may change before Discord documents it.
-
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#color-picker-color-picker-interaction-response-structure
     """
 
     id: int
