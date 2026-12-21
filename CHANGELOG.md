@@ -16,6 +16,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   bot on its join message (docs#8759).
 - CDN images as AVIF: `Asset.with_format("avif")`, animated for animated images, as Discord's CDN
   now serves them (docs#8763).
+- Thumbnail sizes: `ui.Thumbnail(size=...)`, `Thumbnail.size` and the `ThumbnailSize` enum
+  (`LARGE_RESPONSIVE`, `LARGE`, `MEDIUM_RESPONSIVE`, `MEDIUM`, `SMALL`) (docs#8780).
 
 ### Changed
 

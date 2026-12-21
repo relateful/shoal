@@ -238,6 +238,10 @@ Items declared on the class are copied for each view. A method decorated through
 inside others, and 4,000 characters of text across all its text displays (a modal's text displays
 share the same limit); every `id` you give a component must be unique in it.
 
+`ui.Thumbnail(..., size=ThumbnailSize.SMALL)` (`from shoal.payloads import ThumbnailSize`) sets how
+big a thumbnail shows, from `SMALL` to `LARGE`; the `*_RESPONSIVE` sizes shrink when the message
+has less room, as on mobile, and `LARGE_RESPONSIVE` is Discord's default.
+
 Modals take more than text: wrap any input in a `ui.Label`.
 
 ```python
