@@ -96,6 +96,8 @@ class VoiceOpcode(DiscordIntEnum):
     CLIENTS_CONNECT = 11
     CLIENT_DISCONNECT = 13
     MEDIA_SINK_WANTS = 15
+    VOICE_BACKEND_VERSION = 16
+    CLIENT_FLAGS = 18
     DAVE_PREPARE_TRANSITION = 21
     DAVE_EXECUTE_TRANSITION = 22
     DAVE_TRANSITION_READY = 23
@@ -328,6 +330,48 @@ class ClientDisconnect(Payload):
     """
 
     user_id: Snowflake
+
+
+class VoiceClientFlags(BaseFlags):
+    """A user's Clips settings, as their own client reports them; Discord does not check them.
+
+    Discord: https://docs.discord.com/developers/topics/voice-connections#client-flags-voice-client-flags
+    """
+
+    __slots__ = ()
+
+    clips_enabled = flag(0)
+    allow_voice_recording = flag(1)
+    """The user allows their voice to be recorded in other users' Clips."""
+    allow_any_viewer_clips = flag(2)
+    """The user allows anyone watching their stream to clip it."""
+
+
+class ClientFlags(Payload):
+    """Opcode 18: the Clips settings of a user in the call.
+
+    Discord: https://docs.discord.com/developers/topics/voice-connections#client-flags
+    """
+
+    user_id: Snowflake
+    flags: VoiceClientFlags
+
+
+class VoiceBackendVersionRequest(Payload):
+    """Opcode 16 as the client sends it: an empty object asking for the backend versions.
+
+    Discord: https://docs.discord.com/developers/topics/voice-connections#voice-backend-version
+    """
+
+
+class VoiceBackendVersion(Payload):
+    """Opcode 16: the versions of the voice server's backend, for information only.
+
+    Discord: https://docs.discord.com/developers/topics/voice-connections#voice-backend-version
+    """
+
+    voice: str
+    rtc_worker: str
 
 
 class DavePrepareTransition(Payload):

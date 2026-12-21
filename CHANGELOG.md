@@ -10,6 +10,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Voice: `VoiceConnection.set_media_sink_wants(default=..., ssrcs=...)` chooses whose audio the voice
   server sends (opcode 15, Media Sink Wants), and `VoiceHello.v` reports the voice gateway version in
   use (docs#8712).
+- Voice: `VoiceConnection.client_flags(user_id)` holds the Clips settings each user's client reports
+  (opcode 18, `VoiceClientFlags`), and `request_backend_version()` asks for the voice server's
+  backend versions, kept in `backend_version` (opcode 16) (docs#8730).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
 - `Message.actor`, the user who caused a message when that is not its author, such as who added the
