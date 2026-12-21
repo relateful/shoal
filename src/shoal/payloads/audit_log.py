@@ -120,7 +120,9 @@ class OptionalAuditEntryInfo(Payload):
 
     Discord sends the counts as strings. Message deletes, member moves and disconnects, and channel
     and role reorders by one user in quick succession are merged into one entry, whose `count`
-    grows; only the first request's reason is kept.
+    grows; only the first request's reason is kept. A `GUILD_AUDIT_LOG_ENTRY_CREATE` event describes
+    a merged member move or disconnect after its first action only, so its `count`, `unique_count`
+    and `member_id` can differ from what the audit log returns later.
 
     Discord: https://docs.discord.com/developers/resources/audit-log#audit-log-entry-object-optional-audit-entry-info
     """
@@ -139,6 +141,12 @@ class OptionalAuditEntryInfo(Payload):
     """`"0"` for a role overwrite, `"1"` for a member overwrite."""
     integration_type: str | UnsetType = UNSET
     status: str | UnsetType = UNSET
+    member_id: Snowflake | UnsetType = UNSET
+    """The only user a member move or disconnect targeted, while it targets one."""
+    unique_count: str | UnsetType = UNSET
+    """Distinct users a member move or disconnect targeted; Discord stops counting at 50."""
+    unique_overflow: str | UnsetType = UNSET
+    """`"1"` when a member move or disconnect targeted more than 50 distinct users."""
 
 
 class AuditLogEntry(Payload):
