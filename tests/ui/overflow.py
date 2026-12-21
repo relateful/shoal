@@ -203,3 +203,46 @@ def test_a_link_action_needs_a_url() -> None:
     with pytest.raises(ValueError, match="needs a url"):
         MenuActionItem(label="x", style=MenuActionItemStyle.LINK).validate()
     MenuActionItem(label="x", url="https://example.com").validate()
+
+
+def test_a_disabled_action_says_so() -> None:
+    menu = OverflowMenu(OverflowMenuGroup(MenuActionItem(label="Kick", custom_id="kick", disabled=True)))
+    assert encoded(menu) == {
+        "type": 25,
+        "groups": [
+            {"components": [{"type": 26, "custom_id": "kick", "label": "Kick", "style": 1, "disabled": True}]}
+        ],
+    }
+
+
+def test_a_menu_keeps_to_discords_limits() -> None:
+    def action(label: str = "x", description: str | None = None, url: str | None = None) -> MenuActionItem:
+        return MenuActionItem(label=label, description=description, url=url)
+
+    OverflowMenu(*(OverflowMenuGroup(action()) for _ in range(8))).validate()
+    OverflowMenu(OverflowMenuGroup(*(action() for _ in range(8)), label="l" * 80)).validate()
+    OverflowMenu(OverflowMenuGroup(action("l" * 80, "d" * 100, "https://e.com/" + "u" * 498))).validate()
+    with pytest.raises(ValueError, match="needs 1 to 8 groups, not 0"):
+        OverflowMenu().validate()
+    with pytest.raises(ValueError, match="needs 1 to 8 groups, not 9"):
+        OverflowMenu(*(OverflowMenuGroup(action()) for _ in range(9))).validate()
+    with pytest.raises(ValueError, match="at most 8 actions across its groups, not 9"):
+        OverflowMenu(
+            OverflowMenuGroup(*(action() for _ in range(5))), OverflowMenuGroup(*(action() for _ in range(4)))
+        ).validate()
+    with pytest.raises(ValueError, match="needs 1 to 8 actions, not 0"):
+        OverflowMenu(OverflowMenuGroup()).validate()
+    with pytest.raises(ValueError, match="label is 81 characters"):
+        OverflowMenu(OverflowMenuGroup(action(), label="l" * 81)).validate()
+    with pytest.raises(ValueError, match="label cannot be empty"):
+        OverflowMenu(OverflowMenuGroup(action(), label="")).validate()
+    with pytest.raises(ValueError, match="label is 81 characters"):
+        OverflowMenu(OverflowMenuGroup(action("l" * 81))).validate()
+    with pytest.raises(ValueError, match="label cannot be empty"):
+        OverflowMenu(OverflowMenuGroup(action(""))).validate()
+    with pytest.raises(ValueError, match="description is 101 characters"):
+        OverflowMenu(OverflowMenuGroup(action(description="d" * 101))).validate()
+    with pytest.raises(ValueError, match="description cannot be empty"):
+        OverflowMenu(OverflowMenuGroup(action(description=""))).validate()
+    with pytest.raises(ValueError, match="url is 513 characters"):
+        OverflowMenu(OverflowMenuGroup(action(url="https://e.com/" + "u" * 499))).validate()

@@ -13,11 +13,10 @@ it: the view, or a container holding the menu. An `OverflowMenuGroup` subclass c
 by its own methods from `__init__` (`self.action(label=...)(type(self).method)`); there `self` is
 the group.
 
-Overflow menus are not yet in Discord's docs: Discord is testing them in its clients, and these
-classes follow the shape seen there. They need a Components V2 message, and may change before
-Discord documents them. Only documented limits are checked, so none of their own are yet.
+Overflow menus need a Components V2 message. A menu holds 1 to 8 groups and at most 8 actions
+across them; the menu and each of its actions count towards the message's 40 components.
 
-Discord: https://docs.discord.com/developers/components/reference
+Discord: https://docs.discord.com/developers/components/reference#overflow-menu
 """
 
 from collections.abc import Awaitable, Callable
@@ -28,8 +27,15 @@ from msgspec import UNSET
 from shoal.client.interaction import Interaction
 from shoal.models.base import unset_if_none
 from shoal.models.emoji import EmojiLike, partial_emoji
+from shoal.payloads.components import (
+    MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH,
+    MENU_ACTION_ITEM_LABEL_MAX_LENGTH,
+    MENU_ACTION_ITEM_URL_MAX_LENGTH,
+    OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH,
+    OVERFLOW_MENU_MAX_ITEMS,
+    MenuActionItemStyle,
+)
 from shoal.payloads.components import MenuActionItem as MenuActionItemPayload
-from shoal.payloads.components import MenuActionItemStyle
 from shoal.payloads.components import OverflowMenu as OverflowMenuPayload
 from shoal.payloads.components import OverflowMenuGroup as OverflowMenuGroupPayload
 from shoal.ui.item import (
@@ -38,6 +44,8 @@ from shoal.ui.item import (
     Item,
     ItemView,
     bind_method,
+    check_count,
+    check_length,
     lineage,
     method_owner,
 )
@@ -49,10 +57,10 @@ if TYPE_CHECKING:
 class MenuActionItem(InteractiveItem):
     """One action of an overflow menu. A link action (`url`) sends no interaction.
 
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#menu-action-item
     """
 
-    __slots__ = ("description", "emoji", "label", "style", "url")
+    __slots__ = ("description", "disabled", "emoji", "label", "style", "url")
 
     def __init__(
         self,
@@ -63,9 +71,12 @@ class MenuActionItem(InteractiveItem):
         url: str | None = None,
         description: str | None = None,
         emoji: EmojiLike | None = None,
+        disabled: bool = False,
         id: int | None = None,
     ) -> None:
-        """An action; giving `url` makes it a link action.
+        """An action labelled `label` (1 to 80 characters); giving `url` makes it a link action.
+
+        `description` (1 to 100 characters) shows under the label.
 
         Raises:
             ValueError: Both `url` and `custom_id` were given.
@@ -79,6 +90,7 @@ class MenuActionItem(InteractiveItem):
         self.url: str | None = url
         self.description: str | None = description
         self.emoji: PartialEmoji | None = partial_emoji(emoji) if emoji is not None else None
+        self.disabled: bool = disabled
 
     @override
     def is_dispatchable(self) -> bool:
@@ -86,15 +98,20 @@ class MenuActionItem(InteractiveItem):
 
     @override
     def validate(self) -> None:
-        """Refuse a link action without a URL, on top of the checks every item gets.
+        """Refuse an action outside Discord's limits, on top of the checks every item gets.
 
         Raises:
-            ValueError: The style is `LINK` but there is no `url`, or the custom ID is out of range.
+            ValueError: The style is `LINK` but there is no `url`, a text is empty or too long, or the
+                custom ID is out of range.
         """
         super().validate()
         if self.style is MenuActionItemStyle.LINK and self.url is None:
             msg = f"{self!r}: a link action needs a url"
             raise ValueError(msg)
+        _check_text(self, "label", self.label, MENU_ACTION_ITEM_LABEL_MAX_LENGTH)
+        if self.description is not None:
+            _check_text(self, "description", self.description, MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH)
+        check_length(self, "url", self.url, MENU_ACTION_ITEM_URL_MAX_LENGTH)
 
     @override
     def to_component(self) -> MenuActionItemPayload:
@@ -107,6 +124,7 @@ class MenuActionItem(InteractiveItem):
             description=unset_if_none(self.description),
             url=unset_if_none(self.url),
             emoji=unset_if_none(self.emoji),
+            disabled=self.disabled or UNSET,
         )
 
     @override
@@ -123,10 +141,11 @@ type _Pending = tuple[Callable[[], MenuActionItem], Decorated]
 class OverflowMenuGroup:
     """A run of an overflow menu's actions, under an optional heading.
 
-    It is not a component: Discord numbers and dispatches only the menu and its actions. A subclass
-    can add actions run by its own methods in `__init__`: `self.action(label=...)(type(self).method)`.
+    It is not a component: Discord numbers, counts and dispatches only the menu and its actions. A
+    subclass can add actions run by its own methods in `__init__`:
+    `self.action(label=...)(type(self).method)`.
 
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#overflow-menu-overflow-menu-group-structure
     """
 
     __slots__ = ("_items", "_menu", "_pending", "label")
@@ -135,7 +154,7 @@ class OverflowMenuGroup:
     """Copied per instance when declared on a view, container or modal class (see `item.TEMPLATE`)."""
 
     def __init__(self, *items: MenuActionItem, label: str | None = None) -> None:
-        """A group of `items`, under `label` when given."""
+        """A group of 1 to 8 `items`, under `label` (1 to 80 characters) when given."""
         self.label: str | None = label
         self._items: list[MenuActionItem] = []
         self._menu: OverflowMenu | None = None
@@ -187,6 +206,7 @@ class OverflowMenuGroup:
         custom_id: str | None = None,
         description: str | None = None,
         emoji: EmojiLike | None = None,
+        disabled: bool = False,
         id: int | None = None,
     ) -> Callable[[ActionCallback[O]], ActionCallback[O]]:
         """Add an action to this group, run by the decorated method: `(self, interaction, item)`.
@@ -197,7 +217,13 @@ class OverflowMenuGroup:
 
         def make() -> MenuActionItem:
             return MenuActionItem(
-                label=label, style=style, custom_id=custom_id, description=description, emoji=emoji, id=id
+                label=label,
+                style=style,
+                custom_id=custom_id,
+                description=description,
+                emoji=emoji,
+                disabled=disabled,
+                id=id,
             )
 
         def decorator(function: ActionCallback[O]) -> ActionCallback[O]:
@@ -230,6 +256,16 @@ class OverflowMenuGroup:
             item.bind(bind_method(method, owner, item))
             self.add_item(item)
 
+    def validate(self) -> None:
+        """Refuse a group outside Discord's limits.
+
+        Raises:
+            ValueError: The label is empty or too long, or the group holds no action or more than 8.
+        """
+        if self.label is not None:
+            _check_text(self, "label", self.label, OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH)
+        check_count(self, "actions", len(self._items), 1, OVERFLOW_MENU_MAX_ITEMS)
+
     def to_payload(self) -> OverflowMenuGroupPayload:
         """The group as Discord takes it."""
         return OverflowMenuGroupPayload(
@@ -244,7 +280,9 @@ class OverflowMenuGroup:
 class OverflowMenu(Item):
     """A "more" button opening a menu of actions, in groups: in an action row, or beside a section.
 
-    Discord: https://docs.discord.com/developers/components/reference
+    In an action row it takes a button's room, beside buttons and other menus but never a select.
+
+    Discord: https://docs.discord.com/developers/components/reference#overflow-menu
     """
 
     __slots__ = ("_groups",)
@@ -317,6 +355,7 @@ class OverflowMenu(Item):
         url: str | None = None,
         description: str | None = None,
         emoji: EmojiLike | None = None,
+        disabled: bool = False,
         id: int | None = None,
     ) -> MenuActionItem:
         """Add an action to the last group (a new group without a label when there is none), and return it."""
@@ -329,10 +368,24 @@ class OverflowMenu(Item):
             url=url,
             description=description,
             emoji=emoji,
+            disabled=disabled,
             id=id,
         )
         self._groups[-1].add_item(item)
         return item
+
+    @override
+    def validate(self) -> None:
+        super().validate()
+        check_count(self, "groups", len(self._groups), 1, OVERFLOW_MENU_MAX_ITEMS)
+        for group in self._groups:
+            group.validate()
+        actions = len(self.children)
+        if actions > OVERFLOW_MENU_MAX_ITEMS:
+            msg = (
+                f"{self!r}: holds at most {OVERFLOW_MENU_MAX_ITEMS} actions across its groups, not {actions}"
+            )
+            raise ValueError(msg)
 
     @override
     def attach(self, view: ItemView | None) -> None:
@@ -351,6 +404,18 @@ class OverflowMenu(Item):
     @override
     def __repr__(self) -> str:
         return f"<OverflowMenu groups={len(self._groups)}>"
+
+
+def _check_text(item: object, field: str, value: str, maximum: int) -> None:
+    """Refuse `value` when it is empty or longer than `maximum` characters.
+
+    Raises:
+        ValueError: It is.
+    """
+    if not value:
+        msg = f"{item!r}: {field} cannot be empty"
+        raise ValueError(msg)
+    check_length(item, field, value, maximum)
 
 
 def _action(item: object) -> MenuActionItem:

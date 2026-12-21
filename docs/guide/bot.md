@@ -239,8 +239,9 @@ inside others, and 4,000 characters of text across all its text displays (a moda
 share the same limit); every `id` you give a component must be unique in it.
 
 An overflow menu is a "more" button that opens a list of actions, in groups, beside a section or in
-an action row. Discord is still testing it in its clients and has not documented it yet, so its
-shape may change; it needs a Components V2 message.
+an action row (where it takes a button's room). It needs a Components V2 message, and holds 1 to 8
+groups with at most 8 actions across them; the menu and each action count towards the 40
+components.
 
 ```python
 from shoal.payloads import MenuActionItemStyle
