@@ -52,6 +52,24 @@ CHECKBOX_GROUP_MAX_OPTIONS: Final = 10
 Discord: https://docs.discord.com/developers/components/reference#checkbox-group-structure
 """
 
+COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH: Final = 100
+"""Characters in a collapsible item's description (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+"""
+
+COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH: Final = 100
+"""Characters in a collapsible item's label (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+"""
+
+COLLAPSIBLE_MAX_ITEMS: Final = 10
+"""Items in a collapsible (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-structure
+"""
+
 COMPONENT_CUSTOM_ID_MAX_LENGTH: Final = 100
 """Characters in a component's `custom_id` (at least one).
 
@@ -229,8 +247,10 @@ class ComponentType(DiscordIntEnum):
     RADIO_GROUP = 21
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
+    COLLAPSIBLE = 24
     OVERFLOW_MENU = 25
     MENU_ACTION_ITEM = 26
+    COLOR_PICKER = 28
 
 
 class ButtonStyle(DiscordIntEnum):
@@ -280,6 +300,22 @@ class SeparatorSpacing(DiscordIntEnum):
 
     SMALL = 1
     LARGE = 2
+
+
+class ThumbnailSize(DiscordIntEnum):
+    """How big a thumbnail shows. Thumbnails are square.
+
+    A responsive size switches to a smaller one when the message has less room, as on mobile.
+
+    Discord: https://docs.discord.com/developers/components/reference#thumbnail-thumbnail-sizes
+    """
+
+    LARGE_RESPONSIVE = 0
+    """Discord's default."""
+    LARGE = 1
+    MEDIUM_RESPONSIVE = 2
+    MEDIUM = 3
+    SMALL = 4
 
 
 class SelectDefaultValueType(DiscordStrEnum):
@@ -547,7 +583,7 @@ class TextDisplay(Payload, tag=10, tag_field="type"):
 
 
 class Thumbnail(Payload, tag=11, tag_field="type"):
-    """A small image, used as a section's accessory.
+    """A small image, only usable as a section's accessory.
 
     Discord: https://docs.discord.com/developers/components/reference#thumbnail
     """
@@ -557,6 +593,8 @@ class Thumbnail(Payload, tag=11, tag_field="type"):
     description: str | UnsetType | None = UNSET
     """Alt text, up to 1024 characters."""
     spoiler: bool | UnsetType = UNSET
+    size: ThumbnailSize | UnsetType = UNSET
+    """Defaults to `ThumbnailSize.LARGE_RESPONSIVE`."""
 
 
 class MediaGallery(Payload, tag=12, tag_field="type"):
@@ -693,6 +731,20 @@ class OverflowMenu(Payload, tag=25, tag_field="type"):
     groups: list[OverflowMenuGroup]
 
 
+class ColorPicker(Payload, tag=28, tag_field="type"):
+    """Lets the user pick a colour, in a modal; it goes in a `Label`. Transparency is not supported.
+
+    Discord: https://docs.discord.com/developers/components/reference#color-picker-color-picker-structure
+    """
+
+    id: int | UnsetType = UNSET
+    custom_id: str
+    required: bool | UnsetType = UNSET
+    """Defaults to `True`."""
+    default: int | UnsetType = UNSET
+    """The colour picked to begin with, as RGB from `0x000000` to `0xFFFFFF`."""
+
+
 type ActionRowChild = (
     Button
     | StringSelect
@@ -737,7 +789,45 @@ class Section(Payload, tag=9, tag_field="type"):
     accessory: SectionAccessory
 
 
-type ContainerChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent
+type CollapsibleItemChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent
+"""What a collapsible's item can hold.
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-child-components
+"""
+
+
+class CollapsibleItem(Payload):
+    """One entry of a collapsible: a label to click, and the components it shows or hides.
+
+    It is not a component itself and does not count towards a message's components. Its label and
+    description are plain text, without markdown.
+
+    Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+    """
+
+    label: str
+    description: str | UnsetType = UNSET
+    expanded: bool | UnsetType = UNSET
+    """Whether it starts open; Discord's default is closed."""
+    components: list[CollapsibleItemChild]
+    """At least one."""
+
+
+class Collapsible(Payload, tag=24, tag_field="type"):
+    """Entries that each show or hide their components when clicked. Needs `MessageFlags.is_components_v2`.
+
+    Opening or closing an entry happens in the user's client only and sends no interaction.
+
+    Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-structure
+    """
+
+    id: int | UnsetType = UNSET
+    items: list[CollapsibleItem]
+
+
+type ContainerChild = (
+    ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent | Collapsible
+)
 """What a container can hold.
 
 Discord: https://docs.discord.com/developers/components/reference#container-container-child-components
@@ -768,6 +858,7 @@ type LabelChild = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | ColorPicker
 )
 """What a label can describe.
 
@@ -789,7 +880,7 @@ class Label(Payload, tag=18, tag_field="type"):
 
 
 type MessageComponent = (
-    ActionRow | Section | TextDisplay | MediaGallery | FileComponent | Separator | Container
+    ActionRow | Section | TextDisplay | MediaGallery | FileComponent | Separator | Container | Collapsible
 )
 """A top-level component of a message. Every type but `ActionRow` needs `MessageFlags.is_components_v2`.
 
@@ -823,8 +914,10 @@ type Component = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | Collapsible
     | OverflowMenu
     | MenuActionItem
+    | ColorPicker
 )
 """Any component this version of Shoal knows.
 
@@ -951,6 +1044,17 @@ class SubmittedCheckbox(Payload, tag=23, tag_field="type"):
     value: bool
 
 
+class SubmittedColorPicker(Payload, tag=28, tag_field="type"):
+    """The colour picked, as RGB, or `None` if the picker is not required and none was.
+
+    Discord: https://docs.discord.com/developers/components/reference#color-picker-color-picker-interaction-response-structure
+    """
+
+    id: int
+    custom_id: str
+    value: int | None
+
+
 type SubmittedLabelChild = (
     SubmittedTextInput
     | SubmittedStringSelect
@@ -962,6 +1066,7 @@ type SubmittedLabelChild = (
     | SubmittedRadioGroup
     | SubmittedCheckboxGroup
     | SubmittedCheckbox
+    | SubmittedColorPicker
 )
 """The input inside a submitted label.
 

@@ -14,6 +14,7 @@ from shoal.payloads.components import (
     LEGACY_MESSAGE_MAX_ACTION_ROWS,
     Component,
     SubmittedCheckbox,
+    SubmittedColorPicker,
     SubmittedLabelChild,
     SubmittedRadioGroup,
     SubmittedTextInput,
@@ -40,6 +41,18 @@ def check_length(item: object, field: str, value: str | None, maximum: int) -> N
     if value is not None and len(value) > maximum:
         msg = f"{item!r}: {field} is {len(value)} characters; Discord allows at most {maximum}"
         raise ValueError(msg)
+
+
+def check_text(item: object, field: str, value: str, maximum: int) -> None:
+    """Refuse `value` when it is empty or longer than Discord allows for `field`.
+
+    Raises:
+        ValueError: It is empty or longer than `maximum` characters.
+    """
+    if not value:
+        msg = f"{item!r}: {field} cannot be empty"
+        raise ValueError(msg)
+    check_length(item, field, value, maximum)
 
 
 def check_count(item: object, field: str, count: int, low: int, high: int) -> None:
@@ -117,7 +130,7 @@ class Item:
 
     @property
     def parent(self) -> "Item | None":
-        """The item holding this one (an action row, a section, a container or a label), if any."""
+        """The item holding this one (a row, a section, a container, a collapsible or a label), if any."""
         return self._parent
 
     @property
@@ -272,6 +285,8 @@ def submitted_values(submitted: SubmittedLabelChild) -> list[str]:
             return [] if submitted.value is None else [submitted.value]
         case SubmittedCheckbox():
             return ["true"] if submitted.value else []
+        case SubmittedColorPicker():
+            return [] if submitted.value is None else [str(submitted.value)]
         case _:
             return [str(value) for value in submitted.values]
 
@@ -328,7 +343,8 @@ def decorated_methods(cls: type) -> list[Decorated]:
 def item_templates(cls: type) -> list[tuple[str, object]]:
     """The items declared as class attributes of `cls`, base classes first, by attribute name.
 
-    Overflow menu groups (marked with `TEMPLATE`) are included, so each instance names its own copy.
+    Overflow menu groups and collapsible entries (marked with `TEMPLATE`) are included, so each
+    instance names its own copy.
     """
     found: dict[str, object] = {}
     for base in reversed(cls.__mro__):
@@ -345,13 +361,21 @@ def instantiate(owner: object, templates: Sequence[tuple[str, object]]) -> list[
     """Copy class-declared items for one instance, set them as its attributes, return the top-level ones.
 
     One copy is shared by every attribute naming the same item, so an action row declared on its own
-    and inside a container is the same object in the instance too.
+    and inside a container is the same object in the instance too. An item held by a copied entry
+    (`TEMPLATE`, with `children`) is not top-level, even before the entry joins a collapsible.
     """
     memo: dict[int, object] = {}
-    top: list[Item] = []
+    copies: list[object] = []
     for name, template in templates:
         own = copy.deepcopy(template, memo)
         setattr(owner, name, own)
-        if isinstance(own, Item) and own.parent is None:
-            top.append(own)
-    return top
+        copies.append(own)
+    held = {id(child) for own in copies if not isinstance(own, Item) for child in _held_by(own)}
+    return [own for own in copies if isinstance(own, Item) and own.parent is None and id(own) not in held]
+
+
+def _held_by(template: object) -> list[object]:
+    """The items a non-item template holds (its `children`), or none."""
+    children: object = getattr(template, "children", None)
+    # isinstance only narrows to list[Unknown]; any element is fine here, as only identities are compared.
+    return list(cast("list[object]", children)) if isinstance(children, list) else []

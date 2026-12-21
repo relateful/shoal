@@ -64,7 +64,7 @@ from shoal.ui.item import (
     instantiate,
     item_templates,
 )
-from shoal.ui.layout import Container, Section
+from shoal.ui.layout import Collapsible, Container, Section
 from shoal.ui.lifetime import Lifetime
 
 _log = logging.getLogger("shoal.ui")
@@ -298,12 +298,14 @@ class View(BaseView[RowItem]):
         return rows
 
 
-type LayoutItem = ActionRow | Container | Section | TextDisplay | MediaGallery | File | Separator
+type LayoutItem = (
+    ActionRow | Container | Section | TextDisplay | MediaGallery | File | Separator | Collapsible
+)
 """What a `LayoutView` holds at the top level."""
 
 
 class LayoutView(BaseView[LayoutItem]):
-    """A whole message in Components V2: text, media, sections, containers and action rows.
+    """A whole message in Components V2: text, media, sections, containers, collapsibles and action rows.
 
     Declare its items as class attributes (each view gets its own copies), or add them with
     `add_item`. Buttons and selects go in an `ActionRow` (a button can also be a section's
@@ -380,7 +382,9 @@ class LayoutView(BaseView[LayoutItem]):
 
 
 def _layout_item(item: Item) -> LayoutItem:
-    if not isinstance(item, ActionRow | Container | Section | TextDisplay | MediaGallery | File | Separator):
+    if not isinstance(
+        item, ActionRow | Container | Section | TextDisplay | MediaGallery | File | Separator | Collapsible
+    ):
         msg = (
             f"{item!r} cannot be at the top of a message: put a button or a select in an ActionRow, "
             "and a thumbnail in a Section"

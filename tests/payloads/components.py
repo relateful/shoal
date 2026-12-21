@@ -25,6 +25,7 @@ from shoal.payloads import (
     ButtonStyle,
     ChannelSelect,
     ChannelType,
+    Collapsible,
     Container,
     ContentScanMetadataFlags,
     CreateMessageParams,
@@ -43,6 +44,7 @@ from shoal.payloads import (
     TextInput,
     TextInputStyle,
     Thumbnail,
+    ThumbnailSize,
     UnfurledMediaItem,
     UnfurledMediaItemFlags,
     UnknownComponent,
@@ -251,3 +253,42 @@ def test_an_overflow_menu_decodes_and_encodes_back_unchanged() -> None:
     assert isinstance(close, MenuActionItem)
     assert close.style is MenuActionItemStyle.DANGER
     assert msgspec.json.decode(encode_json(section)) == raw
+
+
+def test_a_collapsible_decodes_and_encodes_back_unchanged() -> None:
+    raw: JSONObject = {
+        "type": 17,
+        "components": [
+            {
+                "type": 24,
+                "id": 2,
+                "items": [
+                    {
+                        "label": "How do I start?",
+                        "description": "Setup",
+                        "components": [
+                            {"type": 10, "content": "Run /setup."},
+                            {"type": 1, "components": [{"type": 2, "style": 1, "custom_id": "go"}]},
+                        ],
+                        "expanded": True,
+                    },
+                    {"label": "Is it free?", "components": [{"type": 10, "content": "Yes."}]},
+                ],
+            }
+        ],
+    }
+    [container] = parse_components([raw])
+    assert isinstance(container, Container)
+    [collapsible] = container.components
+    assert isinstance(collapsible, Collapsible)
+    assert collapsible.items[0].expanded is True
+    assert isinstance(collapsible.items[1].expanded, msgspec.UnsetType)
+    assert msgspec.json.decode(encode_json(container)) == raw
+
+
+def test_a_thumbnail_size_decodes_and_encodes_back_unchanged() -> None:
+    raw: JSONObject = {"type": 11, "media": {"url": "https://x"}, "size": 3}
+    [thumbnail] = parse_components([raw])
+    assert isinstance(thumbnail, Thumbnail)
+    assert thumbnail.size is ThumbnailSize.MEDIUM
+    assert msgspec.json.decode(encode_json(thumbnail)) == raw

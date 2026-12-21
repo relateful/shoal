@@ -207,9 +207,9 @@ its own task.
 
 ### Layouts (Components V2)
 
-A `LayoutView` is the whole message: text, images, sections and containers, with buttons and
-selects in action rows among them. It replaces the message's content and embeds, so sending it with
-`content` or `embeds` raises `TypeError`.
+A `LayoutView` is the whole message: text, images, sections, containers and collapsibles, with
+buttons and selects in action rows among them. It replaces the message's content and embeds, so
+sending it with `content` or `embeds` raises `TypeError`.
 
 ```python
 class Status(ui.LayoutView):
@@ -259,6 +259,29 @@ class Ticket(ui.LayoutView):
 `menu.add_action(label=..., url=...)` adds a link action, which opens the URL and sends no
 interaction.
 
+A collapsible holds 1 to 10 entries that each show or hide their items when clicked, at the top of
+the message or in a container. Opening an entry happens in the user's client only and sends no
+interaction; the collapsible and what its entries hold count towards the 40 components, the entries
+themselves do not.
+
+```python
+class Help(ui.LayoutView):
+    row = ui.ActionRow()
+    start_here = ui.CollapsibleItem("How do I start?", "Run `/setup`.", row, expanded=True)
+    faq = ui.Collapsible(start_here, ui.CollapsibleItem("Is it free?", "Yes.", description="Pricing"))
+
+    @row.button(label="Start setup")
+    async def start(self, interaction: shoal.Interaction, button: ui.Button) -> None:
+        await interaction.response.send_message("Starting", ephemeral=True)
+```
+
+Entries declared on the class are copied for each view like items, so `self.start_here.expanded`
+changes only that view's message.
+
+`ui.Thumbnail(..., size=ThumbnailSize.SMALL)` (`from shoal.payloads import ThumbnailSize`) sets how
+big a thumbnail shows, from `SMALL` to `LARGE`; the `*_RESPONSIVE` sizes shrink when the message
+has less room, as on mobile, and `LARGE_RESPONSIVE` is Discord's default.
+
 Modals take more than text: wrap any input in a `ui.Label`.
 
 ```python
@@ -272,6 +295,9 @@ class Order(ui.Modal, title="Order"):
 
 After submission `size.component.value`, `toppings.component.values`, `photo.component.values` (the
 uploaded attachments) and `gift.component.value` hold the answers.
+
+`ui.ColorPicker(default=0x5865F2)` asks for a colour; after submission its `value` is a `Colour`, or
+`None` if none was picked (set `required=False` to allow that).
 
 ## Voice messages
 

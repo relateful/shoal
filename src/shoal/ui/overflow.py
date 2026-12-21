@@ -46,6 +46,7 @@ from shoal.ui.item import (
     bind_method,
     check_count,
     check_length,
+    check_text,
     lineage,
     method_owner,
 )
@@ -108,9 +109,9 @@ class MenuActionItem(InteractiveItem):
         if self.style is MenuActionItemStyle.LINK and self.url is None:
             msg = f"{self!r}: a link action needs a url"
             raise ValueError(msg)
-        _check_text(self, "label", self.label, MENU_ACTION_ITEM_LABEL_MAX_LENGTH)
+        check_text(self, "label", self.label, MENU_ACTION_ITEM_LABEL_MAX_LENGTH)
         if self.description is not None:
-            _check_text(self, "description", self.description, MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH)
+            check_text(self, "description", self.description, MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH)
         check_length(self, "url", self.url, MENU_ACTION_ITEM_URL_MAX_LENGTH)
 
     @override
@@ -263,7 +264,7 @@ class OverflowMenuGroup:
             ValueError: The label is empty or too long, or the group holds no action or more than 8.
         """
         if self.label is not None:
-            _check_text(self, "label", self.label, OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH)
+            check_text(self, "label", self.label, OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH)
         check_count(self, "actions", len(self._items), 1, OVERFLOW_MENU_MAX_ITEMS)
 
     def to_payload(self) -> OverflowMenuGroupPayload:
@@ -404,18 +405,6 @@ class OverflowMenu(Item):
     @override
     def __repr__(self) -> str:
         return f"<OverflowMenu groups={len(self._groups)}>"
-
-
-def _check_text(item: object, field: str, value: str, maximum: int) -> None:
-    """Refuse `value` when it is empty or longer than `maximum` characters.
-
-    Raises:
-        ValueError: It is.
-    """
-    if not value:
-        msg = f"{item!r}: {field} cannot be empty"
-        raise ValueError(msg)
-    check_length(item, field, value, maximum)
 
 
 def _action(item: object) -> MenuActionItem:
