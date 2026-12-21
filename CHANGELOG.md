@@ -12,10 +12,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
-- Collapsibles, ahead of Discord documenting them: `ui.Collapsible` and `ui.CollapsibleItem`, at the
-  top of a `LayoutView` or in a `ui.Container`, and the `Collapsible` and `CollapsibleItem`
-  payloads. Their shape follows what Discord announced to library developers and may change once
-  Discord documents it.
+- Collapsibles: `ui.Collapsible` and `ui.CollapsibleItem`, at the top of a `LayoutView` or in a
+  `ui.Container`, the `Collapsible` and `CollapsibleItem` payloads, and their limits
+  (`COLLAPSIBLE_MAX_ITEMS`, `COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH`,
+  `COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH`) (docs#8780).
 
 ### Changed
 

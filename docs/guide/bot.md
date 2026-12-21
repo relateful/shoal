@@ -238,9 +238,10 @@ Items declared on the class are copied for each view. A method decorated through
 inside others, and 4,000 characters of text across all its text displays (a modal's text displays
 share the same limit); every `id` you give a component must be unique in it.
 
-A collapsible holds entries that each show or hide their items when clicked, at the top of the
-message or in a container. Discord is still testing collapsibles and has not documented them yet,
-so their shape may change.
+A collapsible holds 1 to 10 entries that each show or hide their items when clicked, at the top of
+the message or in a container. Opening an entry happens in the user's client only and sends no
+interaction; the collapsible and what its entries hold count towards the 40 components, the entries
+themselves do not.
 
 ```python
 class Help(ui.LayoutView):

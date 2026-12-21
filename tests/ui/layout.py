@@ -128,7 +128,6 @@ def test_a_collapsible_renders_its_entries() -> None:
     assert collapsible.is_v2
     assert collapsible.items == [first, second]
     assert first.collapsible is collapsible
-    # The entries are not components: only the collapsible and what they hold are counted.
     assert collapsible.count() == 4
     assert all(child.parent is collapsible for child in collapsible.children)
     assert repr(collapsible) == "<Collapsible items=2>"
@@ -176,6 +175,28 @@ def test_a_collapsible_refuses_what_cannot_go_in_it() -> None:
     Collapsible(entry)
     with pytest.raises(TypeError, match="already in"):
         Collapsible(entry)
+
+
+def test_a_collapsible_keeps_to_discords_limits() -> None:
+    def entry(label: str = "x", description: str | None = None) -> CollapsibleItem:
+        return CollapsibleItem(label, "y", description=description)
+
+    Collapsible(*(entry() for _ in range(10))).validate()
+    Collapsible(entry("l" * 100, "d" * 100)).validate()
+    with pytest.raises(ValueError, match="needs 1 to 10 items, not 0"):
+        Collapsible().validate()
+    with pytest.raises(ValueError, match="needs 1 to 10 items, not 11"):
+        Collapsible(*(entry() for _ in range(11))).validate()
+    with pytest.raises(ValueError, match="label is 101 characters"):
+        Collapsible(entry("l" * 101)).validate()
+    with pytest.raises(ValueError, match="label cannot be empty"):
+        Collapsible(entry("")).validate()
+    with pytest.raises(ValueError, match="description is 101 characters"):
+        Collapsible(entry(description="d" * 101)).validate()
+    with pytest.raises(ValueError, match="description cannot be empty"):
+        Collapsible(entry(description="")).validate()
+    with pytest.raises(ValueError, match="at least one item"):
+        Collapsible(CollapsibleItem("x")).validate()
 
 
 def test_a_container_holds_a_collapsible() -> None:

@@ -19,10 +19,6 @@ A `Collapsible` holds entries that each show or hide their components when click
             ui.CollapsibleItem("Is it free?", "Yes."),
         )
 
-Collapsibles are not yet in Discord's docs: Discord is testing them in its clients, and these
-classes follow the shape announced there. They may change before Discord documents them, and only
-documented limits are checked, so none of their own are yet.
-
 Discord: https://docs.discord.com/developers/components/reference#container
 """
 
@@ -31,7 +27,13 @@ from typing import ClassVar, Self, override
 from msgspec import UNSET
 
 from shoal.models.base import unset_if_none
-from shoal.payloads.components import CONTAINER_ACCENT_COLOR_MAX, SECTION_MAX_COMPONENTS
+from shoal.payloads.components import (
+    COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH,
+    COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH,
+    COLLAPSIBLE_MAX_ITEMS,
+    CONTAINER_ACCENT_COLOR_MAX,
+    SECTION_MAX_COMPONENTS,
+)
 from shoal.payloads.components import Collapsible as CollapsiblePayload
 from shoal.payloads.components import CollapsibleItem as CollapsibleItemPayload
 from shoal.payloads.components import Container as ContainerPayload
@@ -39,7 +41,7 @@ from shoal.payloads.components import Section as SectionPayload
 from shoal.ui.action_row import ActionRow
 from shoal.ui.button import Button
 from shoal.ui.content import File, MediaGallery, Separator, TextDisplay, Thumbnail
-from shoal.ui.item import Item, check_count, instantiate, item_templates
+from shoal.ui.item import Item, check_count, check_length, instantiate, item_templates
 
 type Accessory = Button | Thumbnail
 """What sits beside a section's text."""
@@ -134,10 +136,10 @@ type CollapsibleChild = ActionRow | TextDisplay | Section | MediaGallery | Separ
 class CollapsibleItem:
     """One entry of a collapsible: a label to click, and the items it shows or hides.
 
-    It is not a component: Discord numbers and dispatches only the collapsible and what the entry
-    holds. Not yet in Discord's docs; see `Collapsible`.
+    It is not a component: Discord numbers, counts and dispatches only the collapsible and what the
+    entry holds. Its label and description are plain text, without markdown.
 
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
     """
 
     __slots__ = ("_children", "_collapsible", "description", "expanded", "label")
@@ -152,9 +154,10 @@ class CollapsibleItem:
         description: str | None = None,
         expanded: bool = False,
     ) -> None:
-        """An entry titled `label` holding `children` (strings become text displays).
+        """An entry titled `label` (1 to 100 characters) holding `children` (strings become text displays).
 
-        `description` shows under the label; `expanded` opens the entry to begin with.
+        `description` (1 to 100 characters) shows under the label; `expanded` opens the entry to begin
+        with.
 
         Raises:
             TypeError: A child cannot go in a collapsible.
@@ -213,13 +216,26 @@ class CollapsibleItem:
             for child in self._children:
                 collapsible.adopt(child)
 
+    def validate(self) -> None:
+        """Refuse an entry outside Discord's limits.
+
+        Raises:
+            ValueError: The label or description is empty or too long, or the entry holds nothing.
+        """
+        _check_text(self, "label", self.label, COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH)
+        if self.description is not None:
+            _check_text(self, "description", self.description, COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH)
+        if not self._children:
+            msg = f"{self!r}: an entry needs at least one item"
+            raise ValueError(msg)
+
     def to_payload(self) -> CollapsibleItemPayload:
         """The entry as Discord takes it."""
         return CollapsibleItemPayload(
             label=self.label,
             description=unset_if_none(self.description),
-            components=[child.to_component() for child in self._children],
             expanded=self.expanded or UNSET,
+            components=[child.to_component() for child in self._children],
         )
 
     @override
@@ -228,13 +244,12 @@ class CollapsibleItem:
 
 
 class Collapsible(Item):
-    """Entries that each show or hide their items when clicked.
+    """Entries that each show or hide their items when clicked, in a Components V2 message.
 
-    Not yet in Discord's docs: Discord is testing collapsibles in its clients, and this follows the
-    shape announced there. It needs a Components V2 message and may change before Discord
-    documents it.
+    It goes at the top of a message or in a container, never in another collapsible. Opening or
+    closing an entry happens in the user's client only and sends no interaction.
 
-    Discord: https://docs.discord.com/developers/components/reference
+    Discord: https://docs.discord.com/developers/components/reference#collapsible
     """
 
     __slots__ = ("_items",)
@@ -289,6 +304,13 @@ class Collapsible(Item):
         for item in list(self._items):
             self.remove_item(item)
         return self
+
+    @override
+    def validate(self) -> None:
+        super().validate()
+        check_count(self, "items", len(self._items), 1, COLLAPSIBLE_MAX_ITEMS)
+        for item in self._items:
+            item.validate()
 
     @override
     def to_component(self) -> CollapsiblePayload:
@@ -451,6 +473,18 @@ def _collapsible_child(item: Item) -> CollapsibleChild:
         msg = f"a collapsible holds rows, text, sections, galleries, separators and files, not {item!r}"
         raise TypeError(msg)
     return item
+
+
+def _check_text(item: object, field: str, value: str, maximum: int) -> None:
+    """Refuse `value` when it is empty or longer than `maximum` characters.
+
+    Raises:
+        ValueError: It is.
+    """
+    if not value:
+        msg = f"{item!r}: {field} cannot be empty"
+        raise ValueError(msg)
+    check_length(item, field, value, maximum)
 
 
 def _entry(item: object) -> CollapsibleItem:

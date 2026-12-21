@@ -406,7 +406,6 @@ def test_an_entry_declared_on_the_class_can_be_wrapped_later() -> None:
             super().__init__(timeout=None)
             self.add_item(Collapsible(self.entry))
 
-    # The row is held by the entry, so it is not also put at the top of the view.
     first, second = Later(), Later()
     assert [type(child) for child in first.children] == [Collapsible]
     assert first.custom_ids() == ["later:go"]
