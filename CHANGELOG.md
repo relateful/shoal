@@ -12,6 +12,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
+- `Message.actor`, the user who caused a message when that is not its author, such as who added the
+  bot on its join message (docs#8759).
+- CDN images as AVIF: `Asset.with_format("avif")`, animated for animated images, as Discord's CDN
+  now serves them (docs#8763).
 - Overflow menus: `ui.OverflowMenu`, `ui.OverflowMenuGroup` and `ui.MenuActionItem` (with
   `@group.action`), in action rows and as a section's accessory, the `OverflowMenu`,
   `OverflowMenuGroup`, `MenuActionItem` and `MenuActionItemStyle` payloads, and their limits
