@@ -109,8 +109,7 @@ class Thumbnail(Item):
     ) -> None:
         """A thumbnail of `media`, with alt text `description` (up to 1024 characters).
 
-        `size` sets how big it shows (Discord's default: `LARGE_RESPONSIVE`). Thumbnail sizes are
-        not yet in Discord's docs and may change.
+        `size` sets how big it shows (Discord's default: `LARGE_RESPONSIVE`).
         """
         super().__init__(id=id)
         self.media: str = media_url(media)

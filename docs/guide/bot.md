@@ -239,9 +239,8 @@ inside others, and 4,000 characters of text across all its text displays (a moda
 share the same limit); every `id` you give a component must be unique in it.
 
 `ui.Thumbnail(..., size=ThumbnailSize.SMALL)` (`from shoal.payloads import ThumbnailSize`) sets how
-big a thumbnail shows, from `SMALL` to `LARGE`; the `*_RESPONSIVE` sizes shrink on small screens,
-and `LARGE_RESPONSIVE` is Discord's default. Discord is still testing thumbnail sizes and has not
-documented them yet, so they may change.
+big a thumbnail shows, from `SMALL` to `LARGE`; the `*_RESPONSIVE` sizes shrink when the message
+has less room, as on mobile, and `LARGE_RESPONSIVE` is Discord's default.
 
 Modals take more than text: wrap any input in a `ui.Label`.
 

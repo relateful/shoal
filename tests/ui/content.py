@@ -39,7 +39,6 @@ def test_a_thumbnail_sends_its_size_only_when_chosen() -> None:
         "media": {"url": "https://e.com/a.png"},
         "size": 4,
     }
-    # The default size is 0; choosing it explicitly still sends it.
     assert rendered(Thumbnail("https://e.com/a.png", size=ThumbnailSize.LARGE_RESPONSIVE)) == {
         "type": 11,
         "media": {"url": "https://e.com/a.png"},

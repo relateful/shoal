@@ -238,24 +238,19 @@ class SeparatorSpacing(DiscordIntEnum):
 
 
 class ThumbnailSize(DiscordIntEnum):
-    """How big a thumbnail shows.
+    """How big a thumbnail shows. Thumbnails are square.
 
-    Not yet in Discord's docs: thumbnail sizes are being tested in Discord's clients, and this
-    follows the shape announced there. It may change before Discord documents it.
+    A responsive size switches to a smaller one when the message has less room, as on mobile.
 
-    Discord: https://docs.discord.com/developers/components/reference#thumbnail
+    Discord: https://docs.discord.com/developers/components/reference#thumbnail-thumbnail-sizes
     """
 
     LARGE_RESPONSIVE = 0
-    """Discord's default: large on larger screens, medium on small ones."""
+    """Discord's default."""
     LARGE = 1
-    """85 pixels."""
     MEDIUM_RESPONSIVE = 2
-    """Medium on larger screens, small on small ones."""
     MEDIUM = 3
-    """60 pixels."""
     SMALL = 4
-    """40 pixels."""
 
 
 class SelectDefaultValueType(DiscordStrEnum):
@@ -523,7 +518,7 @@ class TextDisplay(Payload, tag=10, tag_field="type"):
 
 
 class Thumbnail(Payload, tag=11, tag_field="type"):
-    """A small image, used as a section's accessory.
+    """A small image, only usable as a section's accessory.
 
     Discord: https://docs.discord.com/developers/components/reference#thumbnail
     """
@@ -534,7 +529,7 @@ class Thumbnail(Payload, tag=11, tag_field="type"):
     """Alt text, up to 1024 characters."""
     spoiler: bool | UnsetType = UNSET
     size: ThumbnailSize | UnsetType = UNSET
-    """Not yet in Discord's docs; see `ThumbnailSize`."""
+    """Defaults to `ThumbnailSize.LARGE_RESPONSIVE`."""
 
 
 class MediaGallery(Payload, tag=12, tag_field="type"):

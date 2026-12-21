@@ -12,10 +12,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
-- Thumbnail sizes, ahead of Discord documenting them: `ui.Thumbnail(size=...)`, `Thumbnail.size` and
-  the `ThumbnailSize` enum (`LARGE_RESPONSIVE`, `LARGE`, `MEDIUM_RESPONSIVE`, `MEDIUM`, `SMALL`).
-  Their shape follows what Discord announced to library developers and may change once Discord
-  documents it.
+- Thumbnail sizes: `ui.Thumbnail(size=...)`, `Thumbnail.size` and the `ThumbnailSize` enum
+  (`LARGE_RESPONSIVE`, `LARGE`, `MEDIUM_RESPONSIVE`, `MEDIUM`, `SMALL`) (docs#8780).
 
 ### Changed
 
