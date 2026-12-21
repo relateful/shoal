@@ -43,6 +43,18 @@ def check_length(item: object, field: str, value: str | None, maximum: int) -> N
         raise ValueError(msg)
 
 
+def check_text(item: object, field: str, value: str, maximum: int) -> None:
+    """Refuse `value` when it is empty or longer than Discord allows for `field`.
+
+    Raises:
+        ValueError: It is empty or longer than `maximum` characters.
+    """
+    if not value:
+        msg = f"{item!r}: {field} cannot be empty"
+        raise ValueError(msg)
+    check_length(item, field, value, maximum)
+
+
 def check_count(item: object, field: str, count: int, low: int, high: int) -> None:
     """Refuse a number of things outside what Discord allows for `field`.
 
@@ -290,6 +302,29 @@ def bind_method(
     return handler
 
 
+def method_owner(method: Decorated, holders: Sequence[object], view: ItemView) -> object:
+    """The object whose class defines `method`: one of `holders` (nearest first), else the view.
+
+    Raises:
+        TypeError: None of them defines it.
+    """
+    for candidate in (*holders, view):
+        if getattr(type(candidate), method.__name__, None) is method:
+            return candidate
+    msg = f"{method.__qualname__} is not a method of the item, an item holding it, or its view"
+    raise TypeError(msg)
+
+
+def lineage(item: Item) -> list[Item]:
+    """`item` and the items holding it, nearest first."""
+    found: list[Item] = []
+    holder: Item | None = item
+    while holder is not None:
+        found.append(holder)
+        holder = holder.parent
+    return found
+
+
 def decorated_methods(cls: type) -> list[Decorated]:
     """The methods of `cls` decorated with `@ui.button` or `@ui.select`, base classes first.
 
@@ -308,7 +343,8 @@ def decorated_methods(cls: type) -> list[Decorated]:
 def item_templates(cls: type) -> list[tuple[str, object]]:
     """The items declared as class attributes of `cls`, base classes first, by attribute name.
 
-    Collapsible entries (marked with `TEMPLATE`) are included, so each instance names its own copy.
+    Overflow menu groups and collapsible entries (marked with `TEMPLATE`) are included, so each
+    instance names its own copy.
     """
     found: dict[str, object] = {}
     for base in reversed(cls.__mro__):

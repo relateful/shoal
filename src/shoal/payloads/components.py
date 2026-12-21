@@ -29,7 +29,7 @@ from shoal.payloads.channel import ChannelType
 from shoal.payloads.emoji import PartialEmoji
 
 ACTION_ROW_MAX_BUTTONS: Final = 5
-"""Buttons that fit in one action row; a select fills a row on its own.
+"""Buttons and overflow menus that fit in one action row together; a select fills a row on its own.
 
 Discord: https://docs.discord.com/developers/components/reference#action-row
 """
@@ -130,10 +130,40 @@ MEDIA_GALLERY_MAX_ITEMS: Final = 10
 Discord: https://docs.discord.com/developers/components/reference#media-gallery-media-gallery-structure
 """
 
+MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH: Final = 100
+"""Characters in a menu action item's description (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#menu-action-item-menu-action-item-structure
+"""
+
+MENU_ACTION_ITEM_LABEL_MAX_LENGTH: Final = 80
+"""Characters in a menu action item's label (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#menu-action-item-menu-action-item-structure
+"""
+
+MENU_ACTION_ITEM_URL_MAX_LENGTH: Final = 512
+"""Characters in a link menu action item's URL.
+
+Discord: https://docs.discord.com/developers/components/reference#menu-action-item-menu-action-item-structure
+"""
+
 MESSAGE_MAX_COMPONENTS: Final = 40
 """Components a Components V2 message holds, counting those inside others.
 
 Discord: https://docs.discord.com/developers/components/reference
+"""
+
+OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH: Final = 80
+"""Characters in an overflow menu group's label (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#overflow-menu-overflow-menu-group-structure
+"""
+
+OVERFLOW_MENU_MAX_ITEMS: Final = 8
+"""Menu action items across all of an overflow menu's groups, and groups in it (at least one of each).
+
+Discord: https://docs.discord.com/developers/components/reference#overflow-menu-overflow-menu-structure
 """
 
 RADIO_GROUP_MAX_OPTIONS: Final = 10
@@ -218,6 +248,8 @@ class ComponentType(DiscordIntEnum):
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
     COLLAPSIBLE = 24
+    OVERFLOW_MENU = 25
+    MENU_ACTION_ITEM = 26
     COLOR_PICKER = 28
 
 
@@ -245,6 +277,19 @@ class TextInputStyle(DiscordIntEnum):
 
     SHORT = 1
     PARAGRAPH = 2
+
+
+class MenuActionItemStyle(DiscordIntEnum):
+    """How an overflow menu's action looks, and what it needs: `custom_id`, or `url` for `LINK`.
+
+    Discord: https://docs.discord.com/developers/components/reference#menu-action-item-menu-action-item-styles
+    """
+
+    DEFAULT = 1
+    DANGER = 2
+    """An action with irreversible consequences."""
+    LINK = 3
+    """Opens `url`; sends no interaction."""
 
 
 class SeparatorSpacing(DiscordIntEnum):
@@ -645,6 +690,47 @@ class Checkbox(Payload, tag=23, tag_field="type"):
     default: bool | UnsetType = UNSET
 
 
+class MenuActionItem(Payload, tag=26, tag_field="type"):
+    """One action in an overflow menu: sends an interaction with `custom_id`, or opens `url` (`LINK`).
+
+    Discord: https://docs.discord.com/developers/components/reference#menu-action-item-menu-action-item-structure
+    """
+
+    id: int | UnsetType = UNSET
+    custom_id: str | UnsetType = UNSET
+    """Set on every style but `LINK`."""
+    label: str
+    style: MenuActionItemStyle | UnsetType = UNSET
+    """Defaults to `MenuActionItemStyle.DEFAULT`."""
+    description: str | UnsetType = UNSET
+    url: str | UnsetType = UNSET
+    """Set on `LINK` items only."""
+    emoji: PartialEmoji | UnsetType = UNSET
+    disabled: bool | UnsetType = UNSET
+
+
+class OverflowMenuGroup(Payload):
+    """A run of an overflow menu's actions, under an optional heading. It is not a component itself.
+
+    Discord: https://docs.discord.com/developers/components/reference#overflow-menu-overflow-menu-group-structure
+    """
+
+    label: str | UnsetType = UNSET
+    components: list[MenuActionItem]
+
+
+class OverflowMenu(Payload, tag=25, tag_field="type"):
+    """A "more" button opening a menu of actions, in groups. Needs `MessageFlags.is_components_v2`.
+
+    It and each of its actions count towards a message's components.
+
+    Discord: https://docs.discord.com/developers/components/reference#overflow-menu-overflow-menu-structure
+    """
+
+    id: int | UnsetType = UNSET
+    groups: list[OverflowMenuGroup]
+
+
 class ColorPicker(Payload, tag=28, tag_field="type"):
     """Lets the user pick a colour, in a modal; it goes in a `Label`. Transparency is not supported.
 
@@ -660,9 +746,16 @@ class ColorPicker(Payload, tag=28, tag_field="type"):
 
 
 type ActionRowChild = (
-    Button | StringSelect | UserSelect | RoleSelect | MentionableSelect | ChannelSelect | TextInput
+    Button
+    | StringSelect
+    | UserSelect
+    | RoleSelect
+    | MentionableSelect
+    | ChannelSelect
+    | TextInput
+    | OverflowMenu
 )
-"""What an action row holds: up to five buttons, or one select. Text inputs only in legacy modals.
+"""What an action row holds: buttons and overflow menus, or one select. Text inputs only in legacy modals.
 
 Discord: https://docs.discord.com/developers/components/reference#action-row-action-row-child-components
 """
@@ -678,7 +771,7 @@ class ActionRow(Payload, tag=1, tag_field="type"):
     components: list[ActionRowChild]
 
 
-type SectionAccessory = Button | Thumbnail
+type SectionAccessory = Button | Thumbnail | OverflowMenu
 """What sits beside a section's text.
 
 Discord: https://docs.discord.com/developers/components/reference#section-section-accessory-components
@@ -822,6 +915,8 @@ type Component = (
     | CheckboxGroup
     | Checkbox
     | Collapsible
+    | OverflowMenu
+    | MenuActionItem
     | ColorPicker
 )
 """Any component this version of Shoal knows.

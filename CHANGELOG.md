@@ -24,6 +24,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `ui.Container`, the `Collapsible` and `CollapsibleItem` payloads, and their limits
   (`COLLAPSIBLE_MAX_ITEMS`, `COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH`,
   `COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH`) (docs#8780).
+- Overflow menus: `ui.OverflowMenu`, `ui.OverflowMenuGroup` and `ui.MenuActionItem` (with
+  `@group.action`), in action rows and as a section's accessory, the `OverflowMenu`,
+  `OverflowMenuGroup`, `MenuActionItem` and `MenuActionItemStyle` payloads, and their limits
+  (`OVERFLOW_MENU_MAX_ITEMS`, `OVERFLOW_MENU_GROUP_LABEL_MAX_LENGTH`,
+  `MENU_ACTION_ITEM_LABEL_MAX_LENGTH`, `MENU_ACTION_ITEM_DESCRIPTION_MAX_LENGTH`,
+  `MENU_ACTION_ITEM_URL_MAX_LENGTH`) (docs#8780).
 
 ### Changed
 

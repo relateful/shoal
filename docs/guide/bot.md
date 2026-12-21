@@ -238,6 +238,27 @@ Items declared on the class are copied for each view. A method decorated through
 inside others, and 4,000 characters of text across all its text displays (a modal's text displays
 share the same limit); every `id` you give a component must be unique in it.
 
+An overflow menu is a "more" button that opens a list of actions, in groups, beside a section or in
+an action row (where it takes a button's room). It needs a Components V2 message, and holds 1 to 8
+groups with at most 8 actions across them; the menu and each action count towards the 40
+components.
+
+```python
+from shoal.payloads import MenuActionItemStyle
+
+
+class Ticket(ui.LayoutView):
+    manage = ui.OverflowMenuGroup(label="Manage")
+    summary = ui.Section("Ticket #12", accessory=ui.OverflowMenu(manage))
+
+    @manage.action(label="Close", style=MenuActionItemStyle.DANGER)
+    async def close(self, interaction: shoal.Interaction, item: ui.MenuActionItem) -> None:
+        await interaction.response.send_message("Closed", ephemeral=True)
+```
+
+`menu.add_action(label=..., url=...)` adds a link action, which opens the URL and sends no
+interaction.
+
 A collapsible holds 1 to 10 entries that each show or hide their items when clicked, at the top of
 the message or in a container. Opening an entry happens in the user's client only and sends no
 interaction; the collapsible and what its entries hold count towards the 40 components, the entries

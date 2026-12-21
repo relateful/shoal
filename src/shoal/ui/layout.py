@@ -41,14 +41,15 @@ from shoal.payloads.components import Section as SectionPayload
 from shoal.ui.action_row import ActionRow
 from shoal.ui.button import Button
 from shoal.ui.content import File, MediaGallery, Separator, TextDisplay, Thumbnail
-from shoal.ui.item import Item, check_count, check_length, instantiate, item_templates
+from shoal.ui.item import Item, check_count, check_text, instantiate, item_templates
+from shoal.ui.overflow import OverflowMenu
 
-type Accessory = Button | Thumbnail
+type Accessory = Button | Thumbnail | OverflowMenu
 """What sits beside a section's text."""
 
 
 class Section(Item):
-    """One to three text displays with a button or a thumbnail beside them.
+    """One to three text displays with a button, a thumbnail or an overflow menu beside them.
 
     Discord: https://docs.discord.com/developers/components/reference#section
     """
@@ -61,7 +62,7 @@ class Section(Item):
         """A section of `children` (text displays, or strings for them) beside `accessory`.
 
         Raises:
-            TypeError: The accessory is not a button or a thumbnail, or a child is not text.
+            TypeError: The accessory is not a button, a thumbnail or an overflow menu, or a child is not text.
         """
         super().__init__(id=id)
         self._texts: list[TextDisplay] = []
@@ -83,7 +84,7 @@ class Section(Item):
 
     @property
     def accessory(self) -> Accessory:
-        """The button or thumbnail beside the text."""
+        """The button, thumbnail or overflow menu beside the text."""
         return self._accessory
 
     @accessory.setter
@@ -222,9 +223,9 @@ class CollapsibleItem:
         Raises:
             ValueError: The label or description is empty or too long, or the entry holds nothing.
         """
-        _check_text(self, "label", self.label, COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH)
+        check_text(self, "label", self.label, COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH)
         if self.description is not None:
-            _check_text(self, "description", self.description, COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH)
+            check_text(self, "description", self.description, COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH)
         if not self._children:
             msg = f"{self!r}: an entry needs at least one item"
             raise ValueError(msg)
@@ -433,8 +434,8 @@ class Container(Item):
 
 
 def _accessory(item: Item) -> Accessory:
-    if not isinstance(item, Button | Thumbnail):
-        msg = f"a section's accessory is a button or a thumbnail, not {item!r}"
+    if not isinstance(item, Button | Thumbnail | OverflowMenu):
+        msg = f"a section's accessory is a button, a thumbnail or an overflow menu, not {item!r}"
         raise TypeError(msg)
     return item
 
@@ -473,18 +474,6 @@ def _collapsible_child(item: Item) -> CollapsibleChild:
         msg = f"a collapsible holds rows, text, sections, galleries, separators and files, not {item!r}"
         raise TypeError(msg)
     return item
-
-
-def _check_text(item: object, field: str, value: str, maximum: int) -> None:
-    """Refuse `value` when it is empty or longer than `maximum` characters.
-
-    Raises:
-        ValueError: It is.
-    """
-    if not value:
-        msg = f"{item!r}: {field} cannot be empty"
-        raise ValueError(msg)
-    check_length(item, field, value, maximum)
 
 
 def _entry(item: object) -> CollapsibleItem:
