@@ -9,6 +9,7 @@ from shoal.payloads.monetization import (
     SKU,
     CreateTestEntitlementParams,
     Entitlement,
+    GetSubscriptionParams,
     ListEntitlementsParams,
     ListSubscriptionsParams,
     Subscription,
@@ -120,11 +121,15 @@ class Subscriptions(Resource):
             query=query_of(params) if params is not None else None,
         )
 
-    async def get(self, sku_id: int, subscription_id: int) -> Subscription:
-        """Get one subscription.
+    async def get(
+        self, sku_id: int, subscription_id: int, params: GetSubscriptionParams | None = None
+    ) -> Subscription:
+        """Get one subscription; with a bot token, `user_id` is required.
 
         Discord: https://docs.discord.com/developers/resources/subscription#get-sku-subscription
         """
         return await self.request(
-            GET_SKU_SUBSCRIPTION.compile(sku_id=sku_id, subscription_id=subscription_id), Subscription
+            GET_SKU_SUBSCRIPTION.compile(sku_id=sku_id, subscription_id=subscription_id),
+            Subscription,
+            query=query_of(params) if params is not None else None,
         )

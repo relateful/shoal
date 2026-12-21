@@ -2,6 +2,7 @@ from shoal.core.snowflake import Snowflake
 from shoal.payloads import (
     CreateTestEntitlementParams,
     EntitlementOwnerType,
+    GetSubscriptionParams,
     ListEntitlementsParams,
     ListSubscriptionsParams,
 )
@@ -101,6 +102,17 @@ CASES = [
         call=lambda client: client.subscriptions.get(1158857122189168803, 1278078770116427839),
         method="GET",
         path="/skus/1158857122189168803/subscriptions/1278078770116427839",
+        response=SUBSCRIPTION,
+    ),
+    EndpointCase(
+        name="subscription of a user",
+        call=lambda client: client.subscriptions.get(
+            1158857122189168803,
+            1278078770116427839,
+            GetSubscriptionParams(user_id=Snowflake(1088605110638227537)),
+        ),
+        method="GET",
+        path="/skus/1158857122189168803/subscriptions/1278078770116427839?user_id=1088605110638227537",
         response=SUBSCRIPTION,
     ),
 ]
