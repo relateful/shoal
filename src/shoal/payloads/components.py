@@ -52,6 +52,24 @@ CHECKBOX_GROUP_MAX_OPTIONS: Final = 10
 Discord: https://docs.discord.com/developers/components/reference#checkbox-group-structure
 """
 
+COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH: Final = 100
+"""Characters in a collapsible item's description (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+"""
+
+COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH: Final = 100
+"""Characters in a collapsible item's label (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+"""
+
+COLLAPSIBLE_MAX_ITEMS: Final = 10
+"""Items in a collapsible (at least one).
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-structure
+"""
+
 COMPONENT_CUSTOM_ID_MAX_LENGTH: Final = 100
 """Characters in a component's `custom_id` (at least one).
 
@@ -199,6 +217,7 @@ class ComponentType(DiscordIntEnum):
     RADIO_GROUP = 21
     CHECKBOX_GROUP = 22
     CHECKBOX = 23
+    COLLAPSIBLE = 24
     COLOR_PICKER = 28
 
 
@@ -677,7 +696,45 @@ class Section(Payload, tag=9, tag_field="type"):
     accessory: SectionAccessory
 
 
-type ContainerChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent
+type CollapsibleItemChild = ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent
+"""What a collapsible's item can hold.
+
+Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-child-components
+"""
+
+
+class CollapsibleItem(Payload):
+    """One entry of a collapsible: a label to click, and the components it shows or hides.
+
+    It is not a component itself and does not count towards a message's components. Its label and
+    description are plain text, without markdown.
+
+    Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-item-structure
+    """
+
+    label: str
+    description: str | UnsetType = UNSET
+    expanded: bool | UnsetType = UNSET
+    """Whether it starts open; Discord's default is closed."""
+    components: list[CollapsibleItemChild]
+    """At least one."""
+
+
+class Collapsible(Payload, tag=24, tag_field="type"):
+    """Entries that each show or hide their components when clicked. Needs `MessageFlags.is_components_v2`.
+
+    Opening or closing an entry happens in the user's client only and sends no interaction.
+
+    Discord: https://docs.discord.com/developers/components/reference#collapsible-collapsible-structure
+    """
+
+    id: int | UnsetType = UNSET
+    items: list[CollapsibleItem]
+
+
+type ContainerChild = (
+    ActionRow | TextDisplay | Section | MediaGallery | Separator | FileComponent | Collapsible
+)
 """What a container can hold.
 
 Discord: https://docs.discord.com/developers/components/reference#container-container-child-components
@@ -730,7 +787,7 @@ class Label(Payload, tag=18, tag_field="type"):
 
 
 type MessageComponent = (
-    ActionRow | Section | TextDisplay | MediaGallery | FileComponent | Separator | Container
+    ActionRow | Section | TextDisplay | MediaGallery | FileComponent | Separator | Container | Collapsible
 )
 """A top-level component of a message. Every type but `ActionRow` needs `MessageFlags.is_components_v2`.
 
@@ -764,6 +821,7 @@ type Component = (
     | RadioGroup
     | CheckboxGroup
     | Checkbox
+    | Collapsible
     | ColorPicker
 )
 """Any component this version of Shoal knows.

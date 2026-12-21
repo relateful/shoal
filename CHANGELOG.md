@@ -20,6 +20,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   (`LARGE_RESPONSIVE`, `LARGE`, `MEDIUM_RESPONSIVE`, `MEDIUM`, `SMALL`) (docs#8780).
 - Color pickers in modals: `ui.ColorPicker` (in a `ui.Label`; its `value` is a `Colour`), and the
   `ColorPicker` and `SubmittedColorPicker` payloads (docs#8780).
+- Collapsibles: `ui.Collapsible` and `ui.CollapsibleItem`, at the top of a `LayoutView` or in a
+  `ui.Container`, the `Collapsible` and `CollapsibleItem` payloads, and their limits
+  (`COLLAPSIBLE_MAX_ITEMS`, `COLLAPSIBLE_ITEM_LABEL_MAX_LENGTH`,
+  `COLLAPSIBLE_ITEM_DESCRIPTION_MAX_LENGTH`) (docs#8780).
 
 ### Changed
 

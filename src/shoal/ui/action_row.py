@@ -1,4 +1,4 @@
-"""Action rows: up to five buttons, or one select, in a `LayoutView` or a container.
+"""Action rows: up to five buttons, or one select, in a `LayoutView`, a container or a collapsible.
 
     class Controls(ui.LayoutView):
         row = ui.ActionRow()
@@ -9,7 +9,7 @@
 
 An `ActionRow` subclass can also declare its own items with `@ui.button` and `@ui.select`; there,
 `self` is the row. A method decorated through a row (`@row.button`) gets as `self` the object whose
-class defines it: the view, or a container subclass.
+class defines it: the view, or a container subclass holding the row.
 
 Discord: https://docs.discord.com/developers/components/reference#action-row
 """
