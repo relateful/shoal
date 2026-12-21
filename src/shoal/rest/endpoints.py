@@ -174,6 +174,12 @@ CREATE_GUILD_SCHEDULED_EVENT: Final = Route(
     docs="https://docs.discord.com/developers/resources/guild-scheduled-event#create-guild-scheduled-event",
 )
 
+CREATE_GUILD_SCHEDULED_EVENT_EXCEPTION: Final = Route(
+    HTTPMethod.POST,
+    "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/exceptions",
+    docs="https://docs.discord.com/developers/resources/guild-scheduled-event#create-guild-scheduled-event-exception",
+)
+
 CREATE_GUILD_SOUNDBOARD_SOUND: Final = Route(
     HTTPMethod.POST,
     "/guilds/{guild_id}/soundboard-sounds",
@@ -350,6 +356,12 @@ DELETE_GUILD_SCHEDULED_EVENT: Final = Route(
     HTTPMethod.DELETE,
     "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}",
     docs="https://docs.discord.com/developers/resources/guild-scheduled-event#delete-guild-scheduled-event",
+)
+
+DELETE_GUILD_SCHEDULED_EVENT_EXCEPTION: Final = Route(
+    HTTPMethod.DELETE,
+    "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/exceptions/{exception_id}",
+    docs="https://docs.discord.com/developers/resources/guild-scheduled-event#delete-guild-scheduled-event-exception",
 )
 
 DELETE_GUILD_SOUNDBOARD_SOUND: Final = Route(
@@ -846,10 +858,22 @@ GET_GUILD_SCHEDULED_EVENT: Final = Route(
     docs="https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event",
 )
 
+GET_GUILD_SCHEDULED_EVENT_EXCEPTION_USERS: Final = Route(
+    HTTPMethod.GET,
+    "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/{exception_id}/users",
+    docs="https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event-exception-users",
+)
+
 GET_GUILD_SCHEDULED_EVENT_USERS: Final = Route(
     HTTPMethod.GET,
     "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/users",
     docs="https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event-users",
+)
+
+GET_GUILD_SCHEDULED_EVENT_USER_COUNTS: Final = Route(
+    HTTPMethod.GET,
+    "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/users/counts",
+    docs="https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event-user-counts",
 )
 
 GET_GUILD_SOUNDBOARD_SOUND: Final = Route(
@@ -1268,6 +1292,12 @@ MODIFY_GUILD_SCHEDULED_EVENT: Final = Route(
     docs="https://docs.discord.com/developers/resources/guild-scheduled-event#modify-guild-scheduled-event",
 )
 
+MODIFY_GUILD_SCHEDULED_EVENT_EXCEPTION: Final = Route(
+    HTTPMethod.PATCH,
+    "/guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/exceptions/{exception_id}",
+    docs="https://docs.discord.com/developers/resources/guild-scheduled-event#modify-guild-scheduled-event-exception",
+)
+
 MODIFY_GUILD_SOUNDBOARD_SOUND: Final = Route(
     HTTPMethod.PATCH,
     "/guilds/{guild_id}/soundboard-sounds/{sound_id}",
@@ -1500,6 +1530,7 @@ ALL_ROUTES: Final = (
     CREATE_GUILD_EMOJI,
     CREATE_GUILD_ROLE,
     CREATE_GUILD_SCHEDULED_EVENT,
+    CREATE_GUILD_SCHEDULED_EVENT_EXCEPTION,
     CREATE_GUILD_SOUNDBOARD_SOUND,
     CREATE_GUILD_STICKER,
     CREATE_GUILD_TEMPLATE,
@@ -1529,6 +1560,7 @@ ALL_ROUTES: Final = (
     DELETE_GUILD_INTEGRATION,
     DELETE_GUILD_ROLE,
     DELETE_GUILD_SCHEDULED_EVENT,
+    DELETE_GUILD_SCHEDULED_EVENT_EXCEPTION,
     DELETE_GUILD_SOUNDBOARD_SOUND,
     DELETE_GUILD_STICKER,
     DELETE_GUILD_TEMPLATE,
@@ -1610,7 +1642,9 @@ ALL_ROUTES: Final = (
     GET_GUILD_ROLE_MEMBER_COUNTS,
     GET_GUILD_ROLE_PERMISSIONS,
     GET_GUILD_SCHEDULED_EVENT,
+    GET_GUILD_SCHEDULED_EVENT_EXCEPTION_USERS,
     GET_GUILD_SCHEDULED_EVENT_USERS,
+    GET_GUILD_SCHEDULED_EVENT_USER_COUNTS,
     GET_GUILD_SOUNDBOARD_SOUND,
     GET_GUILD_STICKER,
     GET_GUILD_TEMPLATE,
@@ -1680,6 +1714,7 @@ ALL_ROUTES: Final = (
     MODIFY_GUILD_ROLE,
     MODIFY_GUILD_ROLE_POSITIONS,
     MODIFY_GUILD_SCHEDULED_EVENT,
+    MODIFY_GUILD_SCHEDULED_EVENT_EXCEPTION,
     MODIFY_GUILD_SOUNDBOARD_SOUND,
     MODIFY_GUILD_STICKER,
     MODIFY_GUILD_TEMPLATE,

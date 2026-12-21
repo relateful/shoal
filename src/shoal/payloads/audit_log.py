@@ -95,6 +95,9 @@ class AuditLogEvent(DiscordIntEnum):
     HOME_SETTINGS_UPDATE = 191
     VOICE_CHANNEL_STATUS_CREATE = 192
     VOICE_CHANNEL_STATUS_DELETE = 193
+    GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE = 200
+    GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE = 201
+    GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE = 202
 
 
 class AuditLogChange(Payload):
@@ -139,6 +142,8 @@ class OptionalAuditEntryInfo(Payload):
     """`"0"` for a role overwrite, `"1"` for a member overwrite."""
     integration_type: str | UnsetType = UNSET
     status: str | UnsetType = UNSET
+    event_exception_id: Snowflake | UnsetType = UNSET
+    """The scheduled event exception an exception entry targets."""
 
 
 class AuditLogEntry(Payload):

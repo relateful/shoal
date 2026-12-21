@@ -66,7 +66,7 @@ from shoal.payloads.gateway_events import (
 from shoal.payloads.guild import Guild, GuildMember, GuildMemberFlags, UnavailableGuild
 from shoal.payloads.message import Reaction, ReactionCountDetails
 from shoal.payloads.poll import PollAnswerCount
-from shoal.payloads.scheduled_event import GuildScheduledEvent
+from shoal.payloads.scheduled_event import GuildScheduledEvent, GuildScheduledEventException
 from shoal.payloads.soundboard import SoundboardSound
 from shoal.payloads.stage_instance import StageInstance
 from shoal.payloads.user import User
@@ -181,6 +181,9 @@ class CacheUpdater:
             "GUILD_ROLE_UPDATE": self._guild_role_upsert,
             "GUILD_SCHEDULED_EVENT_CREATE": self._scheduled_event_upsert,
             "GUILD_SCHEDULED_EVENT_DELETE": self._scheduled_event_delete,
+            "GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE": self._scheduled_event_exception_upsert,
+            "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE": self._scheduled_event_exception_delete,
+            "GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE": self._scheduled_event_exception_upsert,
             "GUILD_SCHEDULED_EVENT_UPDATE": self._scheduled_event_upsert,
             "GUILD_SCHEDULED_EVENT_USER_ADD": self._scheduled_event_user_add,
             "GUILD_SCHEDULED_EVENT_USER_REMOVE": self._scheduled_event_user_remove,
@@ -641,12 +644,44 @@ class CacheUpdater:
         scheduled = event.decode(GuildScheduledEvent)
         await self._put(event, self._store.scheduled_events, scheduled.id, scheduled, scheduled.guild_id)
 
+    async def _scheduled_event_exception_upsert(self, event: DispatchEvent) -> None:
+        kept = event.decode(GuildScheduledEventException)
+
+        def upsert(scheduled: GuildScheduledEvent) -> GuildScheduledEvent:
+            others = [
+                known
+                for known in scheduled.guild_scheduled_event_exceptions
+                if known.event_exception_id != kept.event_exception_id
+            ]
+            return msgspec.structs.replace(scheduled, guild_scheduled_event_exceptions=[*others, kept])
+
+        await self._store.edit(self._store.scheduled_events, kept.event_id, upsert)
+
+    async def _scheduled_event_exception_delete(self, event: DispatchEvent) -> None:
+        exception = event.decode(GuildScheduledEventException)
+
+        def remove(scheduled: GuildScheduledEvent) -> GuildScheduledEvent:
+            left = [
+                known
+                for known in scheduled.guild_scheduled_event_exceptions
+                if known.event_exception_id != exception.event_exception_id
+            ]
+            return msgspec.structs.replace(scheduled, guild_scheduled_event_exceptions=left)
+
+        await self._store.edit(self._store.scheduled_events, exception.event_id, remove)
+
     async def _scheduled_event_user_add(self, event: DispatchEvent) -> None:
-        await self._count_subscribers(event.decode(GuildScheduledEventUserAdd).guild_scheduled_event_id, 1)
+        await self._subscription_changed(event, 1)
 
     async def _scheduled_event_user_remove(self, event: DispatchEvent) -> None:
+        await self._subscription_changed(event, -1)
+
+    async def _subscription_changed(self, event: DispatchEvent, change: int) -> None:
         # GUILD_SCHEDULED_EVENT_USER_REMOVE has the same fields as the add event.
-        await self._count_subscribers(event.decode(GuildScheduledEventUserAdd).guild_scheduled_event_id, -1)
+        subscription = event.decode(GuildScheduledEventUserAdd)
+        # A subscription to one occurrence is counted apart from the event's `user_count`.
+        if isinstance(subscription.guild_scheduled_event_exception_id, msgspec.UnsetType):
+            await self._count_subscribers(subscription.guild_scheduled_event_id, change)
 
     async def _count_subscribers(self, event_id: Snowflake, change: int) -> None:
         def recount(scheduled: GuildScheduledEvent) -> GuildScheduledEvent:

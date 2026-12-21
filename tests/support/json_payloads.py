@@ -217,6 +217,16 @@ SCHEDULED_EVENT: dict[str, object] = {
         "by_year_day": None,
         "count": None,
     },
+    "guild_scheduled_event_exceptions": [],
+}
+
+SCHEDULED_EVENT_EXCEPTION: dict[str, object] = {
+    "event_id": "40",
+    "event_exception_id": "1446863752396800000",
+    "scheduled_start_time": "2026-02-08T19:00:00+00:00",
+    "scheduled_end_time": None,
+    "is_canceled": False,
+    "guild_id": "2",
 }
 
 GUILD_SOUND: dict[str, object] = {

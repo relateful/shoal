@@ -2,8 +2,12 @@ from datetime import UTC, datetime
 
 from shoal.core.snowflake import Snowflake
 from shoal.payloads import (
+    CreateScheduledEventExceptionParams,
     CreateScheduledEventParams,
+    EditScheduledEventExceptionParams,
     EditScheduledEventParams,
+    GetScheduledEventUserCountsParams,
+    ListScheduledEventExceptionUsersParams,
     ListScheduledEventUsersParams,
     RecurrenceRule,
     RecurrenceRuleFrequency,
@@ -13,10 +17,14 @@ from shoal.payloads import (
     ScheduledEventPrivacyLevel,
     ScheduledEventStatus,
 )
-from tests.support.json_payloads import MEMBER, SCHEDULED_EVENT, USER
+from tests.support.json_payloads import MEMBER, SCHEDULED_EVENT, SCHEDULED_EVENT_EXCEPTION, USER
 from tests.support.rest import EndpointCase, check_endpoint, endpoint_cases
 
 EVENTS = "/guilds/2/scheduled-events"
+
+EXCEPTION: dict[str, object] = {
+    key: value for key, value in SCHEDULED_EVENT_EXCEPTION.items() if key != "guild_id"
+}
 
 CASES = [
     EndpointCase(
@@ -96,6 +104,83 @@ CASES = [
         method="GET",
         path=f"{EVENTS}/40/users?with_member=true&after=1",
         response=[{"guild_scheduled_event_id": "40", "user": USER, "member": MEMBER}],
+    ),
+    EndpointCase(
+        name="user counts",
+        call=lambda client: client.scheduled_events.get_user_counts(
+            2,
+            40,
+            GetScheduledEventUserCountsParams(
+                guild_scheduled_event_exception_ids=[
+                    Snowflake(1446863752396800000),
+                    Snowflake(1449400467456000000),
+                ]
+            ),
+        ),
+        method="GET",
+        path=(
+            f"{EVENTS}/40/users/counts?guild_scheduled_event_exception_ids=1446863752396800000"
+            "&guild_scheduled_event_exception_ids=1449400467456000000"
+        ),
+        response={
+            "guild_scheduled_event_count": 122,
+            "guild_scheduled_event_exception_counts": {"1446863752396800000": 6, "1449400467456000000": 7},
+        },
+    ),
+    EndpointCase(
+        name="create exception",
+        call=lambda client: client.scheduled_events.create_exception(
+            2,
+            40,
+            CreateScheduledEventExceptionParams(
+                original_scheduled_start_time=datetime(2026, 2, 8, 18, tzinfo=UTC),
+                scheduled_start_time=datetime(2026, 2, 8, 19, tzinfo=UTC),
+            ),
+            reason="later this week",
+        ),
+        method="POST",
+        path=f"{EVENTS}/40/exceptions",
+        body={
+            "original_scheduled_start_time": "2026-02-08T18:00:00Z",
+            "scheduled_start_time": "2026-02-08T19:00:00Z",
+        },
+        response=EXCEPTION,
+        reason="later this week",
+    ),
+    EndpointCase(
+        name="edit exception",
+        call=lambda client: client.scheduled_events.edit_exception(
+            2, 40, 1446863752396800000, EditScheduledEventExceptionParams(is_canceled=True), reason="off"
+        ),
+        method="PATCH",
+        path=f"{EVENTS}/40/exceptions/1446863752396800000",
+        body={"is_canceled": True},
+        response=EXCEPTION | {"is_canceled": True},
+        reason="off",
+    ),
+    EndpointCase(
+        name="delete exception",
+        call=lambda client: client.scheduled_events.delete_exception(
+            2, 40, 1446863752396800000, reason="back on"
+        ),
+        method="DELETE",
+        path=f"{EVENTS}/40/exceptions/1446863752396800000",
+        reason="back on",
+    ),
+    EndpointCase(
+        name="exception users",
+        call=lambda client: client.scheduled_events.list_exception_users(
+            2, 40, 1446863752396800000, ListScheduledEventExceptionUsersParams(limit=10)
+        ),
+        method="GET",
+        path=f"{EVENTS}/40/1446863752396800000/users?limit=10",
+        response=[
+            {
+                "guild_scheduled_event_id": "40",
+                "user": USER,
+                "guild_scheduled_event_exception_id": "1446863752396800000",
+            }
+        ],
     ),
 ]
 
