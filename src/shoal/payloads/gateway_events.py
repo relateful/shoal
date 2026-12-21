@@ -34,7 +34,7 @@ from shoal.payloads.invite import InviteTargetType
 from shoal.payloads.message import Message, ReactionType
 from shoal.payloads.monetization import Entitlement, Subscription
 from shoal.payloads.permissions import Role
-from shoal.payloads.scheduled_event import GuildScheduledEvent
+from shoal.payloads.scheduled_event import GuildScheduledEvent, GuildScheduledEventException
 from shoal.payloads.soundboard import SoundboardSound
 from shoal.payloads.stage_instance import StageInstance
 from shoal.payloads.sticker import Sticker
@@ -841,8 +841,35 @@ class GuildIntegrationsUpdate(Payload):
     guild_id: Snowflake
 
 
+class GuildScheduledEventExceptionCreate(GuildScheduledEventException):
+    """`GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE` dispatch: an exception, with its guild.
+
+    Discord: https://docs.discord.com/developers/events/gateway-events#guild-scheduled-event-exception-create
+    """
+
+    guild_id: Snowflake
+
+
+class GuildScheduledEventExceptionDelete(GuildScheduledEventException):
+    """`GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE` dispatch: an exception, with its guild.
+
+    Discord: https://docs.discord.com/developers/events/gateway-events#guild-scheduled-event-exception-delete
+    """
+
+    guild_id: Snowflake
+
+
+class GuildScheduledEventExceptionUpdate(GuildScheduledEventException):
+    """`GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE` dispatch: an exception, with its guild.
+
+    Discord: https://docs.discord.com/developers/events/gateway-events#guild-scheduled-event-exception-update
+    """
+
+    guild_id: Snowflake
+
+
 class GuildScheduledEventUserAdd(Payload):
-    """`GUILD_SCHEDULED_EVENT_USER_ADD` dispatch: a user subscribed to an event.
+    """`GUILD_SCHEDULED_EVENT_USER_ADD` dispatch: a user subscribed to an event or one occurrence of it.
 
     Discord: https://docs.discord.com/developers/events/gateway-events#guild-scheduled-event-user-add
     """
@@ -850,10 +877,12 @@ class GuildScheduledEventUserAdd(Payload):
     guild_scheduled_event_id: Snowflake
     user_id: Snowflake
     guild_id: Snowflake
+    guild_scheduled_event_exception_id: Snowflake | UnsetType = UNSET
+    """The occurrence, when the user subscribed to one rather than the event."""
 
 
 class GuildScheduledEventUserRemove(Payload):
-    """`GUILD_SCHEDULED_EVENT_USER_REMOVE` dispatch: a user unsubscribed from an event.
+    """`GUILD_SCHEDULED_EVENT_USER_REMOVE` dispatch: a user unsubscribed from an event or one occurrence.
 
     Discord: https://docs.discord.com/developers/events/gateway-events#guild-scheduled-event-user-remove
     """
@@ -861,6 +890,8 @@ class GuildScheduledEventUserRemove(Payload):
     guild_scheduled_event_id: Snowflake
     user_id: Snowflake
     guild_id: Snowflake
+    guild_scheduled_event_exception_id: Snowflake | UnsetType = UNSET
+    """The occurrence, when the user unsubscribed from one rather than the event."""
 
 
 class GuildSoundboardSoundDelete(Payload):
@@ -1120,6 +1151,9 @@ DISPATCH_PAYLOADS: Final[Mapping[str, type[Payload]]] = {
     "GUILD_ROLE_UPDATE": GuildRoleUpdate,
     "GUILD_SCHEDULED_EVENT_CREATE": GuildScheduledEvent,
     "GUILD_SCHEDULED_EVENT_DELETE": GuildScheduledEvent,
+    "GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE": GuildScheduledEventExceptionCreate,
+    "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE": GuildScheduledEventExceptionDelete,
+    "GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE": GuildScheduledEventExceptionUpdate,
     "GUILD_SCHEDULED_EVENT_UPDATE": GuildScheduledEvent,
     "GUILD_SCHEDULED_EVENT_USER_ADD": GuildScheduledEventUserAdd,
     "GUILD_SCHEDULED_EVENT_USER_REMOVE": GuildScheduledEventUserRemove,

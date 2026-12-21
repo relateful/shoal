@@ -12,6 +12,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
   use (docs#8712).
 - `Embed.audio` (`EmbedAudio`) and `EmbedType.AUDIO`, for the embeds Discord now adds to direct links
   to audio files (docs#8741).
+- Scheduled event exceptions, which skip or reschedule one occurrence of a recurring event
+  (docs#8389): the `GuildScheduledEventException` payload and
+  `GuildScheduledEvent.guild_scheduled_event_exceptions`; `rest.scheduled_events.create_exception`,
+  `edit_exception`, `delete_exception`, `list_exception_users` and `get_user_counts`; the
+  `GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE`, `_UPDATE` and `_DELETE` dispatches, which keep a cached
+  event's exceptions current and emit `scheduled_event_exception_create`, `_update` and `_delete`;
+  `guild_scheduled_event_exception_id` on subscriptions; and the audit log's exception actions and
+  `event_exception_id`.
 - `Message.actor`, the user who caused a message when that is not its author, such as who added the
   bot on its join message (docs#8759).
 - CDN images as AVIF: `Asset.with_format("avif")`, animated for animated images, as Discord's CDN

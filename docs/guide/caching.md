@@ -170,7 +170,9 @@ messages; deleting a role removes it from cached members.
 Stickers, scheduled events, stage instances and soundboard sounds arrive with `GUILD_CREATE` and
 follow their own events. `GUILD_STICKERS_UPDATE` and `SOUNDBOARD_SOUNDS` (the answer to
 `ShardManager.request_soundboard_sounds`) replace a guild's whole list; scheduled event subscriber
-counts follow `GUILD_SCHEDULED_EVENT_USER_ADD` and `_REMOVE` when the count is known; poll votes
+counts follow `GUILD_SCHEDULED_EVENT_USER_ADD` and `_REMOVE` when the count is known (a subscription
+to one occurrence is not counted in it), and a scheduled event's exceptions follow
+`GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE`, `_UPDATE` and `_DELETE`; poll votes
 update a cached message's poll results when they are known. The bot's own thread membership
 (`Channel.member`) follows `THREAD_MEMBER_UPDATE` and `THREAD_MEMBERS_UPDATE`, which also caches the
 guild member and presence of each added thread member.

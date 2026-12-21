@@ -173,6 +173,8 @@ async def test_handled_events_are_pinned() -> None:
         "GUILD_MEMBER_REMOVE", "GUILD_MEMBER_UPDATE", "GUILD_ROLE_CREATE", "GUILD_ROLE_DELETE",
         "GUILD_ROLE_UPDATE", "GUILD_UPDATE",
         "GUILD_SCHEDULED_EVENT_CREATE", "GUILD_SCHEDULED_EVENT_DELETE", "GUILD_SCHEDULED_EVENT_UPDATE",
+        "GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE", "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE",
+        "GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE",
         "GUILD_SCHEDULED_EVENT_USER_ADD", "GUILD_SCHEDULED_EVENT_USER_REMOVE",
         "GUILD_SOUNDBOARD_SOUNDS_UPDATE", "GUILD_SOUNDBOARD_SOUND_CREATE", "GUILD_SOUNDBOARD_SOUND_DELETE",
         "GUILD_SOUNDBOARD_SOUND_UPDATE", "GUILD_STICKERS_UPDATE",
@@ -757,6 +759,49 @@ async def test_scheduled_events_follow_their_events_and_subscriber_counts() -> N
     assert cached.name == "Moved"
     await harness.send("GUILD_SCHEDULED_EVENT_DELETE", scheduled_event(72))
     assert await harness.store.get_scheduled_event(72) is None
+
+
+async def test_a_subscription_to_one_occurrence_leaves_the_event_count_alone() -> None:
+    harness = await Harness().started()
+    await harness.send("GUILD_SCHEDULED_EVENT_CREATE", scheduled_event(72))
+    occurrence = {
+        "guild_scheduled_event_id": "72",
+        "user_id": "2",
+        "guild_id": str(GUILD_ID),
+        "guild_scheduled_event_exception_id": "1446863752396800000",
+    }
+    await harness.send("GUILD_SCHEDULED_EVENT_USER_ADD", occurrence)
+    cached = await harness.store.get_scheduled_event(72)
+    assert cached is not None
+    assert cached.user_count == 3
+
+
+async def test_scheduled_event_exceptions_follow_their_events() -> None:
+    harness = await Harness().started()
+    await harness.send("GUILD_SCHEDULED_EVENT_CREATE", scheduled_event(72))
+    exception = {
+        "event_id": "72",
+        "event_exception_id": "1446863752396800000",
+        "scheduled_start_time": None,
+        "scheduled_end_time": None,
+        "is_canceled": True,
+        "guild_id": str(GUILD_ID),
+    }
+    await harness.send("GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE", exception)
+    await harness.send("GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE", exception | {"is_canceled": False})
+    await harness.send("GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE", exception | {"event_exception_id": "7"})
+    cached = await harness.store.get_scheduled_event(72)
+    assert cached is not None
+    assert [
+        (int(kept.event_exception_id), kept.is_canceled) for kept in cached.guild_scheduled_event_exceptions
+    ] == [
+        (1446863752396800000, False),
+        (7, True),
+    ]
+    await harness.send("GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE", exception)
+    cached = await harness.store.get_scheduled_event(72)
+    assert cached is not None
+    assert [int(kept.event_exception_id) for kept in cached.guild_scheduled_event_exceptions] == [7]
 
 
 async def test_an_unknown_subscriber_count_stays_unknown() -> None:

@@ -5,6 +5,7 @@ Discord: https://docs.discord.com/developers/resources/guild-scheduled-event
 
 from datetime import datetime
 
+import msgspec
 from msgspec import UNSET, UnsetType
 
 from shoal.core.enums import DiscordIntEnum
@@ -147,6 +148,23 @@ class RecurrenceRule(Payload):
     count: int | UnsetType | None = UNSET
 
 
+class GuildScheduledEventException(Payload):
+    """A skipped or rescheduled occurrence of a recurring scheduled event.
+
+    An exception ID is a snowflake holding the occurrence's original start time, so it is valid for
+    any occurrence of the recurrence rule, whether or not an exception exists for it, and it is not
+    globally unique. When `is_canceled` is set, the occurrence is skipped whatever the times say.
+
+    Discord: https://docs.discord.com/developers/resources/guild-scheduled-event#guild-scheduled-event-exception-object
+    """
+
+    event_id: Snowflake
+    event_exception_id: Snowflake
+    scheduled_start_time: datetime | None
+    scheduled_end_time: datetime | None
+    is_canceled: bool
+
+
 class GuildScheduledEvent(Payload):
     """A scheduled event in a guild.
 
@@ -174,6 +192,10 @@ class GuildScheduledEvent(Payload):
     image: str | UnsetType | None = UNSET
     """The cover image hash."""
     recurrence_rule: RecurrenceRule | None
+    guild_scheduled_event_exceptions: list[GuildScheduledEventException] = msgspec.field(
+        default_factory=list[GuildScheduledEventException]
+    )
+    """The exceptions to the recurrence rule."""
 
 
 class GuildScheduledEventUser(Payload):
@@ -186,6 +208,8 @@ class GuildScheduledEventUser(Payload):
     user: User
     member: GuildMember | UnsetType = UNSET
     """Only with `with_member`, and only when the user is still in the guild."""
+    guild_scheduled_event_exception_id: Snowflake | UnsetType = UNSET
+    """The occurrence the user subscribed to, when it is one occurrence rather than the event."""
 
 
 class CreateScheduledEventParams(Payload):
@@ -242,3 +266,64 @@ class ListScheduledEventUsersParams(Payload):
     with_member: bool | UnsetType = UNSET
     before: Snowflake | UnsetType = UNSET
     after: Snowflake | UnsetType = UNSET
+
+
+class CreateScheduledEventExceptionParams(Payload):
+    """JSON body of Create Guild Scheduled Event Exception; it replaces an existing one for the occurrence.
+
+    Set at least one of `scheduled_start_time`, `scheduled_end_time` and `is_canceled`.
+
+    Discord: https://docs.discord.com/developers/resources/guild-scheduled-event#create-guild-scheduled-event-exception-json-params
+    """
+
+    original_scheduled_start_time: datetime
+    """When the occurrence would have started."""
+    scheduled_start_time: datetime | UnsetType | None = UNSET
+    scheduled_end_time: datetime | UnsetType | None = UNSET
+    is_canceled: bool | UnsetType | None = UNSET
+
+
+class EditScheduledEventExceptionParams(Payload):
+    """JSON body of Modify Guild Scheduled Event Exception; every field may be left out or `None`.
+
+    Discord: https://docs.discord.com/developers/resources/guild-scheduled-event#modify-guild-scheduled-event-exception-json-params
+    """
+
+    scheduled_start_time: datetime | UnsetType | None = UNSET
+    scheduled_end_time: datetime | UnsetType | None = UNSET
+    is_canceled: bool | UnsetType | None = UNSET
+
+
+class ListScheduledEventExceptionUsersParams(Payload):
+    """Query of Get Guild Scheduled Event Exception Users. Users come in ascending ID order; `before` wins.
+
+    Discord: https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event-exception-users-query-string-params
+    """
+
+    limit: int | UnsetType = UNSET
+    """Up to 100, Discord's default."""
+    with_member: bool | UnsetType = UNSET
+    before: Snowflake | UnsetType = UNSET
+    after: Snowflake | UnsetType = UNSET
+
+
+class GetScheduledEventUserCountsParams(Payload):
+    """Query of Get Guild Scheduled Event User Counts.
+
+    Discord: https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event-user-counts-query-string-params
+    """
+
+    guild_scheduled_event_exception_ids: list[Snowflake] | UnsetType = UNSET
+    """Up to 10 exceptions to count the subscribers of."""
+
+
+class ScheduledEventUserCounts(Payload):
+    """Response of Get Guild Scheduled Event User Counts.
+
+    Discord: https://docs.discord.com/developers/resources/guild-scheduled-event#get-guild-scheduled-event-user-counts-response-body
+    """
+
+    guild_scheduled_event_count: int
+    """Users subscribed to the event."""
+    guild_scheduled_event_exception_counts: dict[Snowflake, int]
+    """Users subscribed to each exception asked for, by exception ID."""
