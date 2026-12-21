@@ -6,7 +6,7 @@ import pytest
 
 from shoal.core.metrics import VOICE_PACKETS_DROPPED, InMemoryMetrics
 from shoal.gateway.connection import MessageKind, WebSocketMessage
-from shoal.payloads.voice_gateway import EncryptionMode
+from shoal.payloads.voice_gateway import EncryptionMode, VoiceBackendVersion, VoiceClientFlags
 from shoal.voice.connection import VoiceConnection, VoiceConnectionClosedError
 from shoal.voice.crypto import TransportCipher
 from shoal.voice.defaults import RECEIVED_PACKETS_QUEUE_SIZE, UNNAMED_PACKETS, UNNAMED_STREAMS
@@ -79,6 +79,32 @@ async def test_media_sink_wants_name_every_ssrc_and_the_rest() -> None:
     assert connector.opened[0].sent[-1] == {"op": 15, "d": {"any": 100}}
     with pytest.raises(ValueError, match="from 0 to 100"):
         await connection.set_media_sink_wants(ssrcs={110: 101})
+    await connection.close()
+
+
+async def test_client_flags_are_kept_per_user_until_they_leave() -> None:
+    connection, connector, _ = await connected()
+    gateway = connector.opened[0]
+    gateway.push(18, {"user_id": "7", "flags": 3})
+    await settle()
+    assert connection.client_flags(7) == VoiceClientFlags(clips_enabled=True, allow_voice_recording=True)
+    assert connection.client_flags(8) is None
+    gateway.push(13, {"user_id": "7"})
+    await settle()
+    assert connection.client_flags(7) is None
+    await connection.close()
+
+
+async def test_the_backend_version_is_asked_for_and_kept() -> None:
+    connection, connector, _ = await connected()
+    gateway = connector.opened[0]
+    await connection.request_backend_version()
+    assert gateway.sent[-1] == {"op": 16, "d": {}}
+    gateway.push(16, {"voice": "voice_version", "rtc_worker": "rtc_worker_version"})
+    await settle()
+    assert connection.backend_version == VoiceBackendVersion(
+        voice="voice_version", rtc_worker="rtc_worker_version"
+    )
     await connection.close()
 
 

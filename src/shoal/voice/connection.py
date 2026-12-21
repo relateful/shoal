@@ -40,6 +40,7 @@ from shoal.payloads.voice_gateway import (
     RTP_PAYLOAD_TYPE,
     VOICE_GATEWAY_VERSION,
     ClientDisconnect,
+    ClientFlags,
     ClientsConnect,
     EncryptionMode,
     MediaSinkWants,
@@ -48,6 +49,9 @@ from shoal.payloads.voice_gateway import (
     SessionDescription,
     Speaking,
     SpeakingFlags,
+    VoiceBackendVersion,
+    VoiceBackendVersionRequest,
+    VoiceClientFlags,
     VoiceCloseCode,
     VoiceHeartbeat,
     VoiceHeartbeatAck,
@@ -169,7 +173,9 @@ class VoiceConnection:
     """
 
     __slots__ = (
+        "_backend_version",
         "_cipher",
+        "_client_flags",
         "_clock",
         "_closed",
         "_connector",
@@ -233,6 +239,9 @@ class VoiceConnection:
         self._seq_ack: int = -1
         """The last numbered message received, acknowledged in heartbeats and resumes."""
         self._ssrc_users: dict[int, int] = {}
+        self._client_flags: dict[int, VoiceClientFlags] = {}
+        """Per user in the call, the Clips settings their client last reported; cleared when they leave."""
+        self._backend_version: VoiceBackendVersion | None = None
         self._unnamed: dict[int, deque[tuple[RtpHeader, bytes]]] = {}
         """Unsealed packets per SSRC that no Speaking message has named yet, oldest stream first."""
         self._latency: float | None = None
@@ -264,6 +273,20 @@ class VoiceConnection:
     def latency(self) -> float | None:
         """The last heartbeat round trip in seconds, once measured."""
         return self._latency
+
+    @property
+    def backend_version(self) -> VoiceBackendVersion | None:
+        """The voice server's backend versions, once `request_backend_version` has been answered."""
+        return self._backend_version
+
+    def client_flags(self, user_id: int) -> VoiceClientFlags | None:
+        """The Clips settings a user in the call last reported, if their client reported any.
+
+        Each user's own client sets them and Discord does not check them; most bots set none.
+
+        Discord: https://docs.discord.com/developers/topics/voice-connections#client-flags
+        """
+        return self._client_flags.get(user_id)
 
     @property
     def dave(self) -> Dave:
@@ -443,6 +466,12 @@ class VoiceConnection:
             gone = int(decode_json(payload.d, ClientDisconnect).user_id)
             self._dave.user_left(gone)
             self._ssrc_users = {ssrc: user for ssrc, user in self._ssrc_users.items() if user != gone}
+            self._client_flags.pop(gone, None)
+        elif op is VoiceOpcode.CLIENT_FLAGS:
+            reported = decode_json(payload.d, ClientFlags)
+            self._client_flags[int(reported.user_id)] = reported.flags
+        elif op is VoiceOpcode.VOICE_BACKEND_VERSION:
+            self._backend_version = decode_json(payload.d, VoiceBackendVersion)
         elif op in (
             VoiceOpcode.DAVE_PREPARE_TRANSITION,
             VoiceOpcode.DAVE_EXECUTE_TRANSITION,
@@ -516,6 +545,15 @@ class VoiceConnection:
                 msg = f"media sink wants for {key} must be from 0 to {MEDIA_SINK_WANT_MAX}, not {value}"
                 raise ValueError(msg)
         await self._send(VoiceOpcode.MEDIA_SINK_WANTS, wanted)
+
+    async def request_backend_version(self) -> None:
+        """Ask the voice server for its backend versions; `backend_version` holds them once it answers.
+
+        They are for information only and change nothing about the connection.
+
+        Discord: https://docs.discord.com/developers/topics/voice-connections#voice-backend-version
+        """
+        await self._send(VoiceOpcode.VOICE_BACKEND_VERSION, VoiceBackendVersionRequest())
 
     def send_frame(self, opus: bytes) -> None:
         """Send one Opus packet: end-to-end encrypted while DAVE is in effect, then sealed.
